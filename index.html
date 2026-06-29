@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EntregaJá — Conectando Vendedores e Entregadores</title>
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a24;
+      --surface2: #1e2333;
+      --border: #2a3050;
+      --accent: #00e5a0;
+      --accent2: #ff6b2b;
+      --accent-glow: rgba(0,229,160,0.2);
+      --accent2-glow: rgba(255,107,43,0.2);
+      --text: #e8eaf0;
+      --text-muted: #7a83a6;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.4);
+      --transition: .25s cubic-bezier(.4,0,.2,1);
+      /* Nordestino extras */
+      --sand: #f5c842;
+      --terracota: #c0522a;
+      --clay: #8b3a1a;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== UTILITIES ===== */
+    .hidden { display: none !important; }
+    .fade-in { animation: fadeIn .4s ease forwards; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ===========================
+       TELA DE LOGIN / CADASTRO
+    =========================== */
+    #screen-auth {
+      position: fixed; inset: 0; z-index: 500;
+      display: flex; flex-direction: column;
+      align-items: stretch; justify-content: flex-end;
+      overflow: hidden;
+    }
+    #screen-auth.hidden { display: none !important; }
+
+    /* Fundo degradê nordestino */
+    .auth-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg,
+        #0a0c10 0%,
+        #10151f 40%,
+        #1a1008 70%,
+        #0d0800 100%
+      );
+      z-index: 0;
+    }
+
+    /* Estrelas */
+    .stars {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    }
+    .star {
+      position: absolute; border-radius: 50%;
+      background: #fff; opacity: 0;
+      animation: twinkle var(--tw-dur, 3s) ease-in-out infinite var(--tw-delay, 0s);
+    }
+    @keyframes twinkle {
+      0%,100% { opacity: 0; }
+      50% { opacity: var(--tw-op, .6); }
+    }
+
+    /* Lua */
+    .moon {
+      position: absolute; top: 38px; right: 48px; z-index: 2;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f5e68a, #d4a800);
+      box-shadow: 0 0 30px rgba(245,200,66,.35), 0 0 60px rgba(245,200,66,.12);
+    }
+
+    /* Cactos SVG animados */
+    .cactos-container {
+      position: absolute; bottom: 38%; left: 0; right: 0;
+      z-index: 3; display: flex; justify-content: space-between;
+      pointer-events: none; padding: 0 10px;
+    }
+    .cactus {
+      font-size: 2.4rem; opacity: .55;
+      animation: sway 4s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+    .cactus:nth-child(2) { animation-delay: .8s; font-size: 2rem; opacity: .4; }
+    .cactus:nth-child(3) { animation-delay: 1.6s; font-size: 1.6rem; opacity: .35; }
+    .cactus:nth-child(4) { animation-delay: .4s; font-size: 2.2rem; opacity: .5; }
+    .cactus:nth-child(5) { animation-delay: 1.2s; font-size: 1.8rem; opacity: .45; }
+    @keyframes sway {
+      0%,100% { transform: rotate(-3deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    /* Chão / areia */
+    .ground {
+      position: absolute; z-index: 3;
+      bottom: calc(38% - 18px); left: 0; right: 0; height: 36px;
+      background: linear-gradient(180deg, transparent 0%, rgba(139,58,26,.25) 50%, rgba(100,40,10,.5) 100%);
+    }
+
+    /* ===== PISTA (estrada) ===== */
+    .road {
+      position: absolute; z-index: 4;
+      bottom: 30%; left: 0; right: 0; height: 36px;
+      background: #111418;
+      border-top: 2px solid rgba(245,200,66,.15);
+      border-bottom: 2px solid rgba(245,200,66,.08);
+      overflow: hidden;
+    }
+    .road-line {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      height: 3px; width: 60px; border-radius: 2px;
+      background: linear-gradient(90deg, transparent, rgba(245,200,66,.5), transparent);
+      animation: roadMove 1.2s linear infinite;
+    }
+    .road-line:nth-child(1)  { left: -80px; animation-delay: 0s; }
+    .road-line:nth-child(2)  { left: -80px; animation-delay: -.3s; }
+    .road-line:nth-child(3)  { left: -80px; animation-delay: -.6s; }
+    .road-line:nth-child(4)  { left: -80px; animation-delay: -.9s; }
+    @keyframes roadMove {
+      from { left: -80px; }
+      to   { left: calc(100% + 80px); }
+    }
+
+    /* ===== MOTOS + BONEQUINHOS ===== */
+    .bike-lane {
+      position: absolute; z-index: 5;
+      bottom: calc(30% + 6px); left: 0; right: 0;
+      height: 52px; pointer-events: none; overflow: visible;
+    }
+
+    /* Cada bike é um span absoluto animado */
+    .bike {
+      position: absolute; bottom: 0;
+      white-space: nowrap;
+      display: flex; align-items: flex-end; gap: 0;
+      animation: bikeRide linear infinite;
+      will-change: transform;
+    }
+    /* Moto (emoji composto) */
+    .bike-body {
+      font-size: 2rem; line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0,229,160,.4));
+      animation: bumpRide .22s ease-in-out infinite alternate;
+    }
+    /* Bonequinho em cima */
+    .bike-rider {
+      font-size: 1.4rem; line-height: 1;
+      position: relative; bottom: 4px;
+      animation: bumpRide .22s ease-in-out infinite alternate;
+    }
+    /* Caixinha de entrega */
+    .bike-box {
+      font-size: 1rem; line-height: 1;
+      position: relative; bottom: 2px; left: -4px;
+    }
+
+    @keyframes bumpRide {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-3px); }
+    }
+    /* Direção: da esquerda pra direita */
+    @keyframes bikeRide {
+      from { left: -120px; }
+      to   { left: calc(100% + 120px); }
+    }
+    /* Sentido inverso (da direita pra esquerda) */
+    @keyframes bikeRideRev {
+      from { left: calc(100% + 120px); transform: scaleX(-1); }
+      to   { left: -120px; transform: scaleX(-1); }
+    }
+    .bike.reverse { animation-name: bikeRideRev; }
+
+    /* ===== AUTH CARD (painel inferior) ===== */
+    .auth-card {
+      position: relative; z-index: 10;
+      background: linear-gradient(180deg, rgba(14,18,28,.97) 0%, #0d0f14 100%);
+      border-top: 1px solid rgba(255,107,43,.2);
+      border-radius: 32px 32px 0 0;
+      padding: 32px 28px 40px;
+      min-height: 42vh;
+      box-shadow: 0 -16px 60px rgba(0,0,0,.6);
+    }
+    /* Alça / handle */
+    .auth-card::before {
+      content: ''; display: block;
+      width: 40px; height: 4px; border-radius: 2px;
+      background: rgba(255,255,255,.12);
+      margin: 0 auto 28px;
+    }
+
+    /* Logo na tela de auth */
+    .auth-logo {
+      text-align: center; margin-bottom: 6px;
+      font-size: 2rem; font-weight: 900; letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .auth-tagline {
+      text-align: center; font-size: .85rem; color: var(--text-muted);
+      margin-bottom: 28px; letter-spacing: .3px;
+    }
+
+    /* Tabs login / criar */
+    .auth-tabs {
+      display: flex; gap: 0;
+      background: var(--surface2); border-radius: var(--radius-sm);
+      padding: 4px; margin-bottom: 24px;
+    }
+    .auth-tab {
+      flex: 1; padding: 10px; border-radius: 8px; text-align: center;
+      font-size: .85rem; font-weight: 700; color: var(--text-muted);
+      cursor: pointer; transition: var(--transition);
+    }
+    .auth-tab.active {
+      background: linear-gradient(135deg, rgba(255,107,43,.2), rgba(0,229,160,.1));
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    }
+
+    /* Painel de login */
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+
+    /* Botão entrar */
+    .btn-entrar {
+      width: 100%; padding: 15px; border: none;
+      background: linear-gradient(135deg, var(--accent2), #e0561e);
+      color: #fff; font-size: 1rem; font-weight: 800;
+      border-radius: var(--radius-sm); cursor: pointer;
+      transition: var(--transition); letter-spacing: .3px;
+      margin-top: 4px;
+    }
+    .btn-entrar:hover { filter: brightness(1.12); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(255,107,43,.4); }
+
+    /* Divisor "ou cadastre-se como" */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 24px 0 20px; color: var(--text-muted); font-size: .8rem;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* Botões de cadastro nordestinos */
+    .signup-options {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .signup-btn {
+      padding: 18px 12px; border-radius: var(--radius);
+      border: 2px solid var(--border);
+      background: var(--surface);
+      cursor: pointer; text-align: center; transition: var(--transition);
+      position: relative; overflow: hidden;
+    }
+    .signup-btn::before {
+      content: ''; position: absolute; inset: 0; opacity: 0; transition: var(--transition);
+    }
+    .signup-btn.vendedor::before { background: radial-gradient(circle at 50% 0%, rgba(255,107,43,.15), transparent 70%); }
+    .signup-btn.entregador::before { background: radial-gradient(circle at 50% 0%, rgba(0,229,160,.15), transparent 70%); }
+    .signup-btn:hover { transform: translateY(-3px); }
+    .signup-btn.vendedor:hover { border-color: var(--accent2); box-shadow: 0 6px 24px rgba(255,107,43,.2); }
+    .signup-btn.entregador:hover { border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,229,160,.2); }
+    .signup-btn:hover::before { opacity: 1; }
+    .signup-icon { font-size: 2.2rem; margin-bottom: 8px; display: block; position: relative; z-index: 1; }
+    .signup-label {
+      font-size: .8rem; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .5px;
+      position: relative; z-index: 1;
+    }
+    .signup-btn.vendedor .signup-label { color: var(--accent2); }
+    .signup-btn.entregador .signup-label { color: var(--accent); }
+    .signup-title {
+      font-size: .95rem; font-weight: 700; display: block;
+      margin-bottom: 4px; position: relative; z-index: 1;
+    }
+
+    /* Badgezinha nordestina */
+    .nordeste-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(245,200,66,.08); border: 1px solid rgba(245,200,66,.2);
+      border-radius: 999px; padding: 5px 12px;
+      font-size: .72rem; color: var(--sand); font-weight: 700;
+      letter-spacing: .4px; margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    /* ===== FORM INPUT (reutilizado) ===== */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: .82rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: .95rem; font-family: inherit;
+      transition: var(--transition); outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    input::placeholder, textarea::placeholder { color: var(--text-muted); }
+    select option { background: var(--surface2); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+
+    /* ===== HEADER ===== */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(13,15,20,.85); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .logo span { font-weight: 400; opacity: .7; }
+    .header-profile { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--text-muted); }
+    .badge { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: .75rem; letter-spacing: .5px; text-transform: uppercase; }
+    .badge-seller { background: rgba(255,107,43,.15); color: var(--accent2); border: 1px solid rgba(255,107,43,.3); }
+    .badge-delivery { background: rgba(0,229,160,.15); color: var(--accent); border: 1px solid rgba(0,229,160,.3); }
+    #btn-sair {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-muted); border-radius: var(--radius-sm);
+      padding: 6px 14px; cursor: pointer; font-size: .8rem; transition: var(--transition);
+    }
+    #btn-sair:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ===== SCREEN CONTAINER ===== */
+    .screen { display: none; padding: 24px; max-width: 900px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    /* ===== TELA DE SELEÇÃO ===== */
+    #screen-select {
+      display: none; min-height: 100vh;
+      align-items: center; justify-content: center; flex-direction: column;
+      padding: 24px;
+    }
+    #screen-select.active { display: flex; }
+    .select-hero { text-align: center; margin-bottom: 48px; }
+    .select-hero h1 { font-size: 2.4rem; font-weight: 800; line-height: 1.2; }
+    .select-hero h1 span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .select-hero p { margin-top: 12px; color: var(--text-muted); font-size: 1.05rem; }
+    .select-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; max-width: 680px; }
+    @media (max-width: 540px) { .select-cards { grid-template-columns: 1fr; } .select-hero h1 { font-size: 1.7rem; } }
+    .role-card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 36px 28px;
+      text-align: center; cursor: pointer; transition: var(--transition);
+      position: relative; overflow: hidden;
+    }
+    .role-card::before {
+      content: ''; position: absolute; inset: 0; opacity: 0; transition: var(--transition);
+    }
+    .role-card.seller::before { background: radial-gradient(circle at 50% 0%, rgba(255,107,43,.15), transparent 70%); }
+    .role-card.delivery::before { background: radial-gradient(circle at 50% 0%, rgba(0,229,160,.15), transparent 70%); }
+    .role-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .role-card.seller:hover { border-color: var(--accent2); }
+    .role-card.delivery:hover { border-color: var(--accent); }
+    .role-card:hover::before { opacity: 1; }
+    .role-icon { font-size: 3.5rem; margin-bottom: 16px; display: block; position: relative; z-index: 1; }
+    .role-card h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 8px; position: relative; z-index: 1; }
+    .role-card p { font-size: .9rem; color: var(--text-muted); line-height: 1.5; position: relative; z-index: 1; }
+    .role-card .choose-btn {
+      display: inline-block; margin-top: 20px; padding: 10px 24px;
+      border-radius: 999px; font-weight: 700; font-size: .85rem;
+      position: relative; z-index: 1; transition: var(--transition);
+    }
+    .role-card.seller .choose-btn { background: rgba(255,107,43,.15); color: var(--accent2); border: 1px solid rgba(255,107,43,.4); }
+    .role-card.delivery .choose-btn { background: rgba(0,229,160,.15); color: var(--accent); border: 1px solid rgba(0,229,160,.4); }
+    .role-card:hover .choose-btn { filter: brightness(1.3); }
+
+    /* ===== BUTTON ===== */
+    .btn {
+      width: 100%; padding: 15px 24px; border: none; border-radius: var(--radius-sm);
+      font-size: 1rem; font-weight: 700; cursor: pointer; transition: var(--transition);
+      letter-spacing: .3px; position: relative; overflow: hidden;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #00c48a); color: #0d0f14; }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,229,160,0.35); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary { background: linear-gradient(135deg, var(--accent2), #e0561e); color: #fff; }
+    .btn-secondary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(255,107,43,0.35); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text-muted); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; filter: none !important; }
+
+    /* ===== CARD ===== */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; margin-bottom: 20px; }
+    .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .card-title .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }
+    .card-title .dot.orange { background: var(--accent2); }
+
+    /* ===== VENDEDOR ===== */
+    .section-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+    .section-subtitle { color: var(--text-muted); font-size: .95rem; margin-bottom: 28px; }
+
+    /* ===== BOTÃO DE VOZ ===== */
+    .voice-bar {
+      display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(135deg, rgba(0,229,160,.07), rgba(255,107,43,.05));
+      border: 1.5px solid rgba(0,229,160,.2);
+      border-radius: var(--radius); padding: 16px 20px;
+      margin-bottom: 20px; cursor: pointer;
+      transition: var(--transition);
+      position: relative; overflow: hidden;
+    }
+    .voice-bar::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(0,229,160,.05), transparent);
+      transform: translateX(-100%);
+      transition: transform .5s ease;
+    }
+    .voice-bar:hover { border-color: rgba(0,229,160,.5); transform: translateY(-1px); }
+    .voice-bar:hover::before { transform: translateX(100%); }
+    .voice-btn-icon {
+      width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), #00c48a);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; color: #0d0f14;
+      box-shadow: 0 4px 16px rgba(0,229,160,.35);
+      transition: var(--transition);
+    }
+    .voice-bar:hover .voice-btn-icon { transform: scale(1.08); }
+    .voice-btn-icon.recording {
+      background: linear-gradient(135deg, #ff4444, #cc0000);
+      box-shadow: 0 4px 16px rgba(255,68,68,.5);
+      animation: recPulse 1s ease-in-out infinite;
+    }
+    @keyframes recPulse { 0%,100% { box-shadow: 0 4px 16px rgba(255,68,68,.5); } 50% { box-shadow: 0 4px 32px rgba(255,68,68,.8), 0 0 0 8px rgba(255,68,68,.1); } }
+    .voice-btn-text h4 { font-size: .95rem; font-weight: 700; margin-bottom: 2px; }
+    .voice-btn-text p  { font-size: .78rem; color: var(--text-muted); line-height: 1.4; }
+    .voice-wave {
+      display: flex; align-items: center; gap: 3px; margin-left: auto;
+      height: 28px;
+    }
+    .voice-wave span {
+      display: block; width: 3px; border-radius: 2px;
+      background: var(--accent); opacity: 0;
+    }
+    .voice-wave.active span {
+      opacity: 1;
+      animation: waveBar .8s ease-in-out infinite;
+    }
+    .voice-wave span:nth-child(1) { animation-delay: 0s;   height: 10px; }
+    .voice-wave span:nth-child(2) { animation-delay: .1s;  height: 20px; }
+    .voice-wave span:nth-child(3) { animation-delay: .2s;  height: 14px; }
+    .voice-wave span:nth-child(4) { animation-delay: .3s;  height: 22px; }
+    .voice-wave span:nth-child(5) { animation-delay: .4s;  height: 12px; }
+    .voice-wave span:nth-child(6) { animation-delay: .15s; height: 18px; }
+    @keyframes waveBar { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.6); } }
+
+    /* Overlay de transcrição */
+    .voice-overlay {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: rgba(8,9,14,.96); backdrop-filter: blur(10px);
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 32px; text-align: center;
+    }
+    .voice-overlay.active { display: flex; }
+    .voice-mic-big {
+      width: 100px; height: 100px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #00c48a);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.8rem; margin-bottom: 28px;
+      box-shadow: 0 0 0 0 rgba(0,229,160,.5);
+      animation: micRipple 1.5s ease-out infinite;
+    }
+    .voice-mic-big.stopped {
+      background: linear-gradient(135deg, #444, #222);
+      animation: none;
+      box-shadow: none;
+    }
+    @keyframes micRipple {
+      0%  { box-shadow: 0 0 0 0 rgba(0,229,160,.5); }
+      70% { box-shadow: 0 0 0 28px rgba(0,229,160,0); }
+      100%{ box-shadow: 0 0 0 0 rgba(0,229,160,0); }
+    }
+    .voice-overlay h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+    .voice-overlay .hint {
+      font-size: .9rem; color: var(--text-muted); max-width: 400px;
+      line-height: 1.6; margin-bottom: 20px;
+    }
+    .voice-transcript-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px 20px;
+      min-height: 64px; width: 100%; max-width: 480px;
+      font-size: .95rem; color: var(--text); line-height: 1.6;
+      margin-bottom: 24px; text-align: left;
+    }
+    .voice-transcript-box .placeholder { color: var(--text-muted); font-style: italic; }
+    .voice-parsed {
+      width: 100%; max-width: 480px; text-align: left; margin-bottom: 24px;
+    }
+    .parsed-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(0,229,160,.1); border: 1px solid rgba(0,229,160,.25);
+      color: var(--accent); border-radius: 999px; padding: 4px 12px;
+      font-size: .78rem; font-weight: 700; margin: 4px 4px 4px 0;
+    }
+    .voice-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    .v-btn {
+      padding: 12px 28px; border-radius: 999px; font-weight: 700;
+      font-size: .9rem; cursor: pointer; border: none; transition: var(--transition);
+    }
+    .v-btn-confirm { background: linear-gradient(135deg, var(--accent), #00c48a); color: #0d0f14; }
+    .v-btn-confirm:hover { filter: brightness(1.1); }
+    .v-btn-cancel  { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+    .v-btn-cancel:hover  { border-color: var(--accent2); color: var(--accent2); }
+    .v-btn-retry   { background: rgba(0,229,160,.1); color: var(--accent); border: 1.5px solid rgba(0,229,160,.25); }
+    .v-btn-retry:hover { background: rgba(0,229,160,.2); }
+
+    /* ===== PAYMENT TOGGLE ===== */
+    .payment-toggle { display: flex; gap: 10px; }
+    .pay-option {
+      flex: 1; padding: 12px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: var(--surface2);
+      cursor: pointer; text-align: center; transition: var(--transition);
+      font-size: .9rem; font-weight: 600; color: var(--text-muted); user-select: none;
+    }
+    .pay-option.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,160,.08); }
+    .pay-option:hover:not(.active) { border-color: var(--text-muted); }
+
+    /* ===== SEARCH ANIMATION ===== */
+    .search-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(13,15,20,.95); backdrop-filter: blur(8px);
+      z-index: 200; align-items: center; justify-content: center;
+      flex-direction: column; text-align: center; padding: 24px;
+    }
+    .search-overlay.active { display: flex; }
+    .radar { position: relative; width: 180px; height: 180px; margin-bottom: 32px; }
+    .radar-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2px solid var(--accent);
+      animation: radarPulse 2s ease-out infinite;
+    }
+    .radar-ring:nth-child(2) { animation-delay: .66s; }
+    .radar-ring:nth-child(3) { animation-delay: 1.33s; }
+    @keyframes radarPulse {
+      0% { transform: scale(.2); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .radar-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    .radar-dot {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #00c48a);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; box-shadow: 0 0 24px var(--accent-glow);
+    }
+    .search-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+    .search-subtitle { color: var(--text-muted); margin-bottom: 32px; }
+    .search-dots span {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); margin: 0 4px;
+      animation: dotBounce 1.2s ease-in-out infinite;
+    }
+    .search-dots span:nth-child(2) { animation-delay: .2s; }
+    .search-dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes dotBounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-10px); } }
+    #btn-cancelar-busca {
+      margin-top: 32px; background: transparent; border: 1.5px solid var(--border);
+      color: var(--text-muted); padding: 10px 28px; border-radius: 999px;
+      cursor: pointer; font-size: .9rem; transition: var(--transition);
+    }
+    #btn-cancelar-busca:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ===== ENTREGADOR ===== */
+    .delivery-status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px 18px; margin-bottom: 24px;
+    }
+    .status-indicator { display: flex; align-items: center; gap: 10px; font-size: .9rem; font-weight: 600; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; animation: pulse 2s infinite; }
+    .status-dot.online { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .status-dot.offline { background: var(--text-muted); animation: none; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+    .toggle-switch { position: relative; width: 48px; height: 26px; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: var(--border); border-radius: 999px; transition: var(--transition);
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute;
+      width: 20px; height: 20px; border-radius: 50%;
+      left: 3px; top: 3px; background: #fff; transition: var(--transition);
+    }
+    input:checked + .toggle-slider { background: var(--accent); }
+    input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+    /* ===== DELIVERY CARD ===== */
+    .delivery-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px 24px; margin-bottom: 16px;
+      transition: var(--transition); position: relative; overflow: hidden;
+    }
+    .delivery-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px; background: var(--accent);
+    }
+    .delivery-card.new::before { background: var(--accent2); }
+    .delivery-card:hover { border-color: var(--accent); transform: translateX(2px); }
+    .delivery-card.new:hover { border-color: var(--accent2); }
+    .dc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .dc-id { font-size: .8rem; color: var(--text-muted); font-weight: 600; }
+    .dc-new-badge {
+      background: rgba(255,107,43,.15); color: var(--accent2);
+      border: 1px solid rgba(255,107,43,.3);
+      padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700;
+      animation: blink 1.5s ease infinite;
+    }
+    @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:.5; } }
+    .dc-route { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin-bottom: 14px; }
+    .dc-route .arrow { color: var(--accent); font-size: 1rem; }
+    .dc-addr { flex: 1; }
+    .dc-addr strong { display: block; font-size: .95rem; }
+    .dc-addr span { font-size: .8rem; color: var(--text-muted); }
+    .dc-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .dc-info { display: flex; gap: 14px; flex-wrap: wrap; }
+    .dc-info-item { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--text-muted); }
+    .dc-info-item .icon { font-size: 1rem; }
+    .dc-info-item strong { color: var(--text); font-weight: 700; }
+    .btn-aceitar {
+      background: linear-gradient(135deg, var(--accent), #00c48a);
+      color: #0d0f14; font-weight: 700; font-size: .85rem;
+      padding: 10px 22px; border: none; border-radius: 999px;
+      cursor: pointer; transition: var(--transition); white-space: nowrap;
+    }
+    .btn-aceitar:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,229,160,0.4); }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 16px; display: block; }
+    .empty-state h3 { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+
+    /* ===== SEARCHING SPINNER ===== */
+    .searching-spinner {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; padding: 16px; color: var(--accent); font-size: .9rem; font-weight: 600;
+      background: rgba(0,229,160,.05); border-radius: var(--radius-sm);
+      border: 1px solid rgba(0,229,160,.15); margin-bottom: 20px;
+    }
+    .spin { animation: spin 1s linear infinite; font-size: 1.2rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== PEDIDO ACEITO ===== */
+    .pedido-aceito {
+      background: var(--surface); border: 2px solid var(--accent);
+      border-radius: var(--radius); padding: 28px; text-align: center;
+    }
+    .pedido-aceito .success-icon { font-size: 3rem; margin-bottom: 12px; }
+    .pedido-aceito h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+    .pedido-aceito p { color: var(--text-muted); font-size: .9rem; margin-bottom: 20px; }
+    .route-detail {
+      background: var(--surface2); border-radius: var(--radius-sm);
+      padding: 18px; text-align: left; margin-bottom: 16px;
+    }
+    .route-step { display: flex; gap: 12px; margin-bottom: 14px; }
+    .route-step:last-child { margin-bottom: 0; }
+    .step-icon { font-size: 1.2rem; width: 28px; text-align: center; }
+    .step-info strong { display: block; font-size: .95rem; }
+    .step-info span { font-size: .82rem; color: var(--text-muted); }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px 24px;
+      font-size: .9rem; font-weight: 600; z-index: 999;
+      transition: transform .3s ease, opacity .3s ease;
+      white-space: nowrap; opacity: 0;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--accent); color: var(--accent); }
+    .toast.error { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ===== BOTTOM TAB BAR (Vendedor & Entregador) ===== */
+    .dash-wrap {
+      display: flex; flex-direction: column; height: 100%;
+    }
+    /* Tab bar fixa na parte inferior */
+    .bottom-tabs {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(22,26,36,.97); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: flex; z-index: 200; padding-bottom: env(safe-area-inset-bottom,0);
+    }
+    .btab {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 10px 4px 8px; cursor: pointer;
+      transition: var(--transition); gap: 3px; border: none;
+      background: transparent; color: var(--text-muted);
+      font-family: inherit;
+    }
+    .btab .btab-icon { font-size: 1.35rem; }
+    .btab .btab-label { font-size: .65rem; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+    .btab.active { color: var(--accent); }
+    .btab.active .btab-icon { filter: drop-shadow(0 0 6px var(--accent)); }
+    .btab-badge {
+      position: absolute; top: 6px; right: calc(50% - 20px);
+      background: var(--accent2); color: #fff; font-size: .6rem;
+      font-weight: 800; border-radius: 999px; padding: 1px 5px;
+      min-width: 16px; text-align: center; line-height: 1.4;
+    }
+
+    /* Área scrollável acima das tabs */
+    .dash-content { padding-bottom: 74px; }
+
+    /* Painel de aba */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ===== DASHBOARD HERO (Vendedor) ===== */
+    .dash-hero {
+      background: linear-gradient(135deg,rgba(0,229,160,.08),rgba(255,107,43,.05));
+      border: 1px solid rgba(0,229,160,.15); border-radius: var(--radius);
+      padding: 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px;
+    }
+    .dash-hero-avatar {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg,var(--accent),var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; flex-shrink: 0;
+    }
+    .dash-hero-info h3 { font-size: 1rem; font-weight: 800; margin-bottom: 2px; }
+    .dash-hero-info p  { font-size: .8rem; color: var(--text-muted); }
+    .dash-hero-badge {
+      margin-left: auto; padding: 6px 12px; border-radius: 999px;
+      font-size: .72rem; font-weight: 800; background: rgba(0,229,160,.1);
+      color: var(--accent); border: 1px solid rgba(0,229,160,.2);
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* ===== QUICK ACTION BUTTONS ===== */
+    .quick-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
+    }
+    .qa-btn {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 18px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      cursor: pointer; transition: var(--transition); text-align: center;
+    }
+    .qa-btn:hover, .qa-btn:active { border-color: var(--accent); background: rgba(0,229,160,.04); transform: translateY(-2px); }
+    .qa-btn .qa-icon { font-size: 1.8rem; }
+    .qa-btn .qa-label { font-size: .8rem; font-weight: 800; color: var(--text); }
+    .qa-btn .qa-sub   { font-size: .72rem; color: var(--text-muted); }
+    .qa-btn.highlight { border-color: rgba(0,229,160,.3); background: rgba(0,229,160,.05); }
+    .qa-btn.highlight .qa-label { color: var(--accent); }
+
+    /* ===== STAT CARDS ===== */
+    .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px 10px; text-align: center;
+    }
+    .stat-num { font-size: 1.4rem; font-weight: 900; color: var(--accent); margin-bottom: 2px; }
+    .stat-lbl { font-size: .7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+
+    /* ===== HISTÓRICO LISTA ===== */
+    .hist-list { display: flex; flex-direction: column; gap: 10px; }
+    .hist-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px 16px;
+      display: flex; align-items: center; gap: 14px; transition: var(--transition);
+    }
+    .hist-item:hover { border-color: var(--border); background: var(--surface2); }
+    .hist-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .hist-body { flex: 1; min-width: 0; }
+    .hist-title { font-size: .88rem; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-sub   { font-size: .76rem; color: var(--text-muted); }
+    .hist-badge {
+      font-size: .7rem; font-weight: 800; padding: 4px 10px;
+      border-radius: 999px; flex-shrink: 0; white-space: nowrap;
+    }
+    .hist-badge.ok  { background: rgba(0,229,160,.1); color: var(--accent); border: 1px solid rgba(0,229,160,.2); }
+    .hist-badge.pend{ background: rgba(255,107,43,.1); color: var(--accent2); border: 1px solid rgba(255,107,43,.2); }
+
+    /* ===== SEÇÃO DE CONFIGURAÇÕES ===== */
+    .config-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+    }
+    .config-title {
+      font-size: .78rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .8px; color: var(--text-muted); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .config-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 0; border-bottom: 1px solid var(--border);
+    }
+    .config-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .config-row-left { display: flex; flex-direction: column; gap: 2px; }
+    .config-row-key { font-size: .85rem; font-weight: 700; }
+    .config-row-val { font-size: .78rem; color: var(--text-muted); }
+    .config-edit-btn {
+      padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: transparent; color: var(--text-muted); font-size: .75rem;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .config-edit-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ===== FORM PEDIDO SIMPLIFICADO ===== */
+    .addr-select-bar {
+      background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 0; margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .addr-select-bar select {
+      width: 100%; background: transparent; border: none; color: var(--text);
+      padding: 13px 14px; font-size: .9rem; font-family: inherit; outline: none;
+      cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a83a6' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center;
+      padding-right: 36px;
+    }
+    .addr-select-bar select option { background: var(--surface2); }
+
+    /* ===== STEP INDICATOR ===== */
+    .steps { display: flex; align-items: center; margin-bottom: 28px; gap: 0; }
+    .step-item { display: flex; align-items: center; gap: 8px; flex: 1; }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--surface2); border: 2px solid var(--border);
+      font-size: .8rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); flex-shrink: 0;
+    }
+    .step-num.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,160,.1); }
+    .step-num.done { border-color: var(--accent); background: var(--accent); color: #0d0f14; }
+    .step-label { font-size: .78rem; color: var(--text-muted); font-weight: 600; }
+    .step-label.active { color: var(--accent); }
+    .step-line { flex: 1; height: 2px; background: var(--border); margin: 0 8px; }
+    .step-line.done { background: var(--accent); }
+
+    /* Responsividade da auth card */
+    @media (max-width: 380px) {
+      .signup-options { grid-template-columns: 1fr; }
+      .auth-card { padding: 24px 18px 32px; }
+    }
+
+    /* ===================================================
+       TELAS DE SETUP PÓS-CADASTRO
+    =================================================== */
+    .setup-screen {
+      display: none; position: fixed; inset: 0; z-index: 400;
+      background: var(--bg); overflow-y: auto;
+      padding: 0 0 40px;
+    }
+    .setup-screen.active { display: block; }
+
+    /* Header do setup */
+    .setup-header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(13,15,20,.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .setup-header .setup-logo {
+      font-size: 1.2rem; font-weight: 800;
+      background: linear-gradient(135deg,var(--accent),var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .setup-step-pills {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .setup-pill {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border); transition: var(--transition);
+    }
+    .setup-pill.active { background: var(--accent); width: 22px; border-radius: 4px; }
+    .setup-pill.done   { background: var(--accent); opacity: .5; }
+
+    /* Corpo do setup */
+    .setup-body { padding: 28px 20px 0; max-width: 520px; margin: 0 auto; }
+
+    /* Hero de boas-vindas */
+    .setup-hero {
+      text-align: center; margin-bottom: 28px;
+    }
+    .setup-hero-icon {
+      font-size: 3.2rem; display: block; margin-bottom: 12px;
+      animation: bounceIn .6s cubic-bezier(.34,1.56,.64,1) forwards;
+    }
+    @keyframes bounceIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    .setup-hero h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .setup-hero p  { font-size: .88rem; color: var(--text-muted); line-height: 1.5; }
+
+    /* Progresso numérico */
+    .setup-progress {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 24px;
+    }
+    .setup-progress-bar {
+      flex: 1; height: 4px; background: var(--border); border-radius: 4px; overflow: hidden;
+    }
+    .setup-progress-fill {
+      height: 100%; background: linear-gradient(90deg,var(--accent),var(--accent2));
+      border-radius: 4px; transition: width .4s ease;
+    }
+    .setup-progress-label {
+      font-size: .75rem; color: var(--text-muted); font-weight: 700; white-space: nowrap;
+    }
+
+    /* Seções do setup */
+    .setup-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+      position: relative; overflow: hidden;
+    }
+    .setup-section::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg,var(--accent),var(--accent2));
+      opacity: 0; transition: var(--transition);
+    }
+    .setup-section.filled::before { opacity: 1; }
+    .setup-section-title {
+      font-size: .78rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--accent); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .setup-section-title span { font-size: 1rem; }
+
+    /* Endereços salvos */
+    .saved-addr-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .saved-addr-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 13px 14px;
+      transition: var(--transition);
+    }
+    .saved-addr-item:hover { border-color: var(--accent); }
+    .saved-addr-item .sai-icon { font-size: 1.3rem; flex-shrink: 0; }
+    .saved-addr-item .sai-body { flex: 1; min-width: 0; }
+    .saved-addr-item .sai-name {
+      font-size: .82rem; font-weight: 700; color: var(--accent);
+      margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .saved-addr-item .sai-addr {
+      font-size: .78rem; color: var(--text-muted); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .saved-addr-item .sai-del {
+      font-size: 1rem; color: var(--text-muted); cursor: pointer;
+      padding: 4px 6px; border-radius: 6px; transition: var(--transition); flex-shrink: 0;
+    }
+    .saved-addr-item .sai-del:hover { background: rgba(255,107,43,.12); color: var(--accent2); }
+
+    /* Botão add endereço */
+    .btn-add-addr {
+      width: 100%; padding: 12px; border-radius: var(--radius-sm);
+      border: 1.5px dashed var(--border); background: transparent;
+      color: var(--accent); font-size: .85rem; font-weight: 700;
+      cursor: pointer; transition: var(--transition); display: flex;
+      align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-add-addr:hover { border-color: var(--accent); background: rgba(0,229,160,.04); }
+
+    /* Chips de cidade */
+    .city-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .city-chip {
+      padding: 8px 16px; border-radius: 999px; font-size: .82rem; font-weight: 700;
+      border: 1.5px solid var(--border); background: var(--surface2);
+      color: var(--text-muted); cursor: pointer; transition: var(--transition);
+    }
+    .city-chip.on { border-color: var(--accent); background: rgba(0,229,160,.1); color: var(--accent); }
+    .city-chip:hover:not(.on) { border-color: var(--text-muted); color: var(--text); }
+
+    /* GPS pill */
+    .gps-pill {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px 16px;
+      transition: var(--transition);
+    }
+    .gps-pill.ok { border-color: rgba(0,229,160,.4); background: rgba(0,229,160,.05); }
+    .gps-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--text-muted); flex-shrink: 0; transition: var(--transition);
+    }
+    .gps-dot.ok {
+      background: var(--accent); box-shadow: 0 0 8px var(--accent);
+      animation: gpsPulse 2s ease-in-out infinite;
+    }
+    @keyframes gpsPulse {
+      0%,100% { box-shadow: 0 0 4px var(--accent); }
+      50%      { box-shadow: 0 0 12px var(--accent); }
+    }
+    .gps-info { flex: 1; }
+    .gps-label { font-size: .8rem; font-weight: 700; margin-bottom: 2px; }
+    .gps-sub   { font-size: .74rem; color: var(--text-muted); }
+    .gps-btn {
+      padding: 8px 16px; border-radius: 999px; border: none; cursor: pointer;
+      font-size: .8rem; font-weight: 700; background: var(--accent);
+      color: #0d0f14; transition: var(--transition); flex-shrink: 0;
+    }
+    .gps-btn:hover { filter: brightness(1.1); }
+    .gps-btn.ok { background: rgba(0,229,160,.15); color: var(--accent); cursor: default; }
+
+    /* Upload doc */
+    .doc-upload {
+      border: 2px dashed var(--border); border-radius: var(--radius-sm);
+      padding: 20px 16px; text-align: center; cursor: pointer;
+      transition: var(--transition); position: relative; overflow: hidden;
+    }
+    .doc-upload:hover { border-color: var(--accent); background: rgba(0,229,160,.03); }
+    .doc-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .doc-upload .du-icon { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+    .doc-upload .du-label { font-size: .83rem; color: var(--text-muted); }
+    .doc-upload .du-label strong { color: var(--accent); }
+    .doc-done {
+      display: none; align-items: center; gap: 10px;
+      font-size: .83rem; font-weight: 600; color: var(--accent);
+      background: rgba(0,229,160,.08); border: 1px solid rgba(0,229,160,.2);
+      border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 10px;
+    }
+
+    /* Botão próximo / finalizar */
+    .setup-next-btn {
+      width: 100%; padding: 16px; border-radius: var(--radius-sm);
+      border: none; cursor: pointer; font-size: 1rem; font-weight: 800;
+      background: linear-gradient(135deg,var(--accent),#00c98a);
+      color: #0d0f14; margin-top: 8px; transition: var(--transition);
+      letter-spacing: .3px;
+    }
+    .setup-next-btn:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 8px 24px rgba(0,229,160,.3); }
+    .setup-next-btn.orange { background: linear-gradient(135deg,var(--accent2),#e0561e); }
+    .setup-next-btn.orange:hover { box-shadow: 0 8px 24px rgba(255,107,43,.3); }
+    .setup-skip { text-align: center; margin-top: 14px; }
+    .setup-skip a { font-size: .8rem; color: var(--text-muted); cursor: pointer; text-decoration: underline; }
+    .setup-skip a:hover { color: var(--text); }
+
+    /* inline input custom (nos forms do setup) */
+    .setup-input {
+      width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px; font-size: .9rem;
+      color: var(--text); font-family: inherit; transition: var(--transition);
+      outline: none;
+    }
+    .setup-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,160,.1); }
+    .setup-input::placeholder { color: var(--text-muted); }
+    .setup-label {
+      display: block; font-size: .78rem; font-weight: 700;
+      color: var(--text-muted); margin-bottom: 6px;
+      text-transform: uppercase; letter-spacing: .4px;
+    }
+    .setup-field { margin-bottom: 14px; }
+    .setup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 480px) { .setup-row { grid-template-columns: 1fr; } }
+
+    /* ===== RESPONSIVIDADE E AJUSTES SPCK ===== */
+    @media (max-width: 540px) {
+      :root { --radius: 12px; --radius-sm: 8px; }
+      .select-cards { grid-template-columns: 1fr; gap: 15px; padding: 10px; }
+      .select-hero h1 { font-size: 1.6rem; }
+      .auth-card { padding: 20px 15px 30px; border-radius: 20px 20px 0 0; }
+      .section-title { font-size: 1.4rem; }
+      .card { padding: 15px; }
+      .stat-row { gap: 8px; }
+      .stat-num { font-size: 1.2rem; }
+      .stat-lbl { font-size: 0.6rem; }
+      .btab .btab-label { font-size: 0.6rem; }
+      .btab .btab-icon { font-size: 1.2rem; }
+    }
+
+    @media (max-width: 400px) {
+      .quick-actions { grid-template-columns: 1fr; }
+      .setup-row { grid-template-columns: 1fr; }
+      .voice-bar .voice-btn-text h4 { font-size: 0.9rem; }
+      .voice-bar .voice-btn-text p { font-size: 0.7rem; }
+    }
+
+    /* Fix para prevenir scroll horizontal e zoom no SPCK */
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      position: relative;
+      touch-action: manipulation;
+    }
+
+    /* Ajuste para inputs não darem zoom no iOS/SPCK */
+    input, select, textarea {
+      font-size: 16px !important; 
+    }
+    
+    /* Scroll suave interno nas abas */
+    .dash-content {
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 90px;
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- =====================================================
+     TELA DE AUTENTICAÇÃO (Login / Cadastro)
+====================================================== -->
+<div id="screen-auth">
+  <!-- Fundo -->
+  <div class="auth-bg"></div>
+
+  <!-- Estrelas -->
+  <div class="stars" id="stars"></div>
+
+  <!-- Lua -->
+  <div class="moon"></div>
+
+  <!-- Cactos -->
+  <div class="cactos-container">
+    <span class="cactus">🌵</span>
+    <span class="cactus">🌵</span>
+    <span class="cactus">🌵</span>
+    <span class="cactus">🌵</span>
+    <span class="cactus">🌵</span>
+  </div>
+
+  <!-- Chão -->
+  <div class="ground"></div>
+
+  <!-- Estrada -->
+  <div class="road">
+    <div class="road-line"></div>
+    <div class="road-line"></div>
+    <div class="road-line"></div>
+    <div class="road-line"></div>
+  </div>
+
+  <!-- Pista das motos -->
+  <div class="bike-lane" id="bike-lane"></div>
+
+  <!-- Painel inferior -->
+  <div class="auth-card">
+    <div class="auth-logo">EntregaJá 🚀</div>
+    <div class="auth-tagline">O app que liga quem vende a quem entrega</div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Entrar</div>
+      <div class="auth-tab" id="tab-cadastro" onclick="switchAuthTab('cadastro')">Criar Conta</div>
+    </div>
+
+    <!-- Painel: Login -->
+    <div class="auth-panel active" id="panel-login">
+      <div class="form-group">
+        <label>Telefone ou E-mail</label>
+        <input type="text" id="login-user" placeholder="Ex: (85) 99999-9999 ou seu@email.com" />
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="login-pass" placeholder="Sua senha" />
+      </div>
+      <button class="btn-entrar" onclick="fazerLogin()">Entrar agora →</button>
+
+      <div class="divider">ou entre como</div>
+      <div class="signup-options">
+        <div class="signup-btn vendedor" onclick="entrarComo('vendedor')">
+          <span class="signup-icon">🛒</span>
+          <span class="signup-title">Vendedor</span>
+          <span class="signup-label">Modo demo</span>
+        </div>
+        <div class="signup-btn entregador" onclick="entrarComo('entregador')">
+          <span class="signup-icon">🛵</span>
+          <span class="signup-title">Entregador</span>
+          <span class="signup-label">Modo demo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel: Criar Conta -->
+    <div class="auth-panel" id="panel-cadastro">
+      <div class="nordeste-badge">🌵 Cadastre-se é de graça, viu?!</div>
+      <div class="divider" style="margin-top:0;">crie sua conta como</div>
+      <div class="signup-options">
+        <div class="signup-btn vendedor" onclick="entrarComo('vendedor')">
+          <span class="signup-icon">🛒</span>
+          <span class="signup-title">Vendedor</span>
+          <span class="signup-label">Quero vender</span>
+        </div>
+        <div class="signup-btn entregador" onclick="entrarComo('entregador')">
+          <span class="signup-icon">🛵</span>
+          <span class="signup-title">Entregador</span>
+          <span class="signup-label">Quero entregar</span>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:20px;font-size:.78rem;color:var(--text-muted);">
+        Ao criar uma conta você concorda com os <span style="color:var(--accent);">Termos de Uso</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     SETUP PÓS-CADASTRO — VENDEDOR
+====================================================== -->
+<div class="setup-screen" id="setup-vendedor">
+  <div class="setup-header">
+    <span class="setup-logo">EntregaJá 🚀</span>
+    <div class="setup-step-pills">
+      <div class="setup-pill active" id="vpill-1"></div>
+      <div class="setup-pill" id="vpill-2"></div>
+    </div>
+  </div>
+  <div class="setup-body">
+
+    <!-- Passo 1: Boas-vindas + endereços -->
+    <div id="vsetup-step1">
+      <div class="setup-hero">
+        <span class="setup-hero-icon">🛒</span>
+        <h2>Bem-vindo, Vendedor!</h2>
+        <p>Antes de começar, salve seus endereços de saída. Assim, na hora de pedir uma entrega, você só precisa digitar o destino.</p>
+      </div>
+
+      <div class="setup-progress">
+        <div class="setup-progress-bar"><div class="setup-progress-fill" style="width:50%"></div></div>
+        <span class="setup-progress-label">Passo 1 de 2</span>
+      </div>
+
+      <div class="setup-section" id="vsetup-addr-section">
+        <div class="setup-section-title"><span>📍</span> Seus endereços de origem</div>
+        <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:16px;">Adicione pelo menos um endereço fixo (sua loja, casa ou depósito).</p>
+
+        <div class="saved-addr-list" id="vsetup-addr-list">
+          <!-- preenchido por JS -->
+        </div>
+
+        <!-- Form inline -->
+        <div id="vsetup-new-form" style="display:none; background:var(--surface2); border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:16px; margin-bottom:12px;">
+          <div style="font-size:.8rem;font-weight:800;color:var(--accent);margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px;">➕ Novo endereço</div>
+          <div class="setup-field">
+            <label class="setup-label">Apelido (ex: Minha Loja, Depósito)</label>
+            <input class="setup-input" type="text" id="vsetup-nome" placeholder="Ex: Loja Principal" />
+          </div>
+          <div class="setup-row">
+            <div class="setup-field">
+              <label class="setup-label">Cidade *</label>
+              <input class="setup-input" type="text" id="vsetup-cidade" placeholder="Ex: Fortaleza" />
+            </div>
+            <div class="setup-field">
+              <label class="setup-label">Bairro *</label>
+              <input class="setup-input" type="text" id="vsetup-bairro" placeholder="Ex: Aldeota" />
+            </div>
+          </div>
+          <div class="setup-row">
+            <div class="setup-field">
+              <label class="setup-label">Rua *</label>
+              <input class="setup-input" type="text" id="vsetup-rua" placeholder="Ex: Rua das Flores" />
+            </div>
+            <div class="setup-field">
+              <label class="setup-label">Número *</label>
+              <input class="setup-input" type="text" id="vsetup-num" placeholder="Ex: 123" />
+            </div>
+          </div>
+          <div class="setup-field">
+            <label class="setup-label">Complemento</label>
+            <input class="setup-input" type="text" id="vsetup-comp" placeholder="Ex: Sala 2, Bloco B..." />
+          </div>
+          <div style="display:flex;gap:10px;margin-top:4px;">
+            <button class="setup-next-btn" style="flex:1;padding:12px;" onclick="vSetupSalvarEndereco()">✅ Salvar</button>
+            <button style="flex:0.4;padding:12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-weight:700;" onclick="vSetupCancelarForm()">Cancelar</button>
+          </div>
+        </div>
+
+        <button class="btn-add-addr" id="vsetup-btn-add" onclick="vSetupAbrirForm()">
+          ➕ Adicionar endereço
+        </button>
+      </div>
+
+      <button class="setup-next-btn" onclick="vSetupProximo()">Continuar →</button>
+      <div class="setup-skip"><a onclick="vSetupPular()">Pular por agora</a></div>
+    </div>
+
+    <!-- Passo 2: Perfil / confirmação -->
+    <div id="vsetup-step2" style="display:none;">
+      <div class="setup-hero">
+        <span class="setup-hero-icon">✅</span>
+        <h2>Tudo pronto!</h2>
+        <p>Seus endereços foram salvos. Agora é só criar suas entregas — o endereço de origem já aparece salvo pra você.</p>
+      </div>
+
+      <div class="setup-progress">
+        <div class="setup-progress-bar"><div class="setup-progress-fill" style="width:100%"></div></div>
+        <span class="setup-progress-label">Passo 2 de 2</span>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-section-title"><span>📋</span> Resumo dos seus endereços</div>
+        <div id="vsetup-resumo" class="saved-addr-list"></div>
+      </div>
+
+      <button class="setup-next-btn" onclick="vSetupFinalizar()">🚀 Ir para o painel</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- =====================================================
+     SETUP PÓS-CADASTRO — ENTREGADOR
+====================================================== -->
+<div class="setup-screen" id="setup-entregador">
+  <div class="setup-header">
+    <span class="setup-logo">EntregaJá 🚀</span>
+    <div class="setup-step-pills">
+      <div class="setup-pill active" id="epill-1"></div>
+      <div class="setup-pill" id="epill-2"></div>
+      <div class="setup-pill" id="epill-3"></div>
+    </div>
+  </div>
+  <div class="setup-body">
+
+    <!-- Passo 1: Cidade + GPS -->
+    <div id="esetup-step1">
+      <div class="setup-hero">
+        <span class="setup-hero-icon">🛵</span>
+        <h2>Bem-vindo, Entregador!</h2>
+        <p>Configure sua cidade de atuação e ative o GPS. Assim você aparece para os vendedores da sua área.</p>
+      </div>
+
+      <div class="setup-progress">
+        <div class="setup-progress-bar"><div class="setup-progress-fill" style="width:33%"></div></div>
+        <span class="setup-progress-label">Passo 1 de 3</span>
+      </div>
+
+      <div class="setup-section" id="esetup-gps-section">
+        <div class="setup-section-title"><span>📡</span> Localização em tempo real</div>
+        <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:14px;">O app precisa da sua localização para exibir você nos pedidos disponíveis.</p>
+        <div class="gps-pill" id="esetup-gps-pill">
+          <div class="gps-dot" id="esetup-gps-dot"></div>
+          <div class="gps-info">
+            <div class="gps-label" id="esetup-gps-label">GPS desativado</div>
+            <div class="gps-sub"  id="esetup-gps-sub">Clique em "Ativar GPS" para habilitar</div>
+          </div>
+          <button class="gps-btn" id="esetup-gps-btn" onclick="eSetupAtivarGPS()">Ativar GPS</button>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-section-title"><span>🏙️</span> Cidade de atuação</div>
+        <p style="font-size:.83rem;color:var(--text-muted);margin-bottom:14px;">Selecione onde você faz entregas:</p>
+        <div class="city-chips" id="esetup-chips">
+          <div class="city-chip" onclick="eToggleCidade(this,'Fortaleza')">Fortaleza</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Caucaia')">Caucaia</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Maracanaú')">Maracanaú</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Eusébio')">Eusébio</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Juazeiro do Norte')">Juazeiro do Norte</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Sobral')">Sobral</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Mossoró')">Mossoró</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Natal')">Natal</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Recife')">Recife</div>
+          <div class="city-chip" onclick="eToggleCidade(this,'Salvador')">Salvador</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input class="setup-input" type="text" id="esetup-cidade-custom" placeholder="Outra cidade..." style="flex:1;" />
+          <button onclick="eAdicionarCidadeCustom()" style="padding:12px 16px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#0d0f14;font-weight:800;cursor:pointer;white-space:nowrap;">+ Adicionar</button>
+        </div>
+      </div>
+
+      <button class="setup-next-btn" onclick="eSetupProximo(1)">Continuar →</button>
+      <div class="setup-skip"><a onclick="eSetupPular(1)">Pular por agora</a></div>
+    </div>
+
+    <!-- Passo 2: Dados da moto -->
+    <div id="esetup-step2" style="display:none;">
+      <div class="setup-hero">
+        <span class="setup-hero-icon">🏍️</span>
+        <h2>Dados da sua moto</h2>
+        <p>Informe a marca e o modelo para que os vendedores possam identificar você.</p>
+      </div>
+
+      <div class="setup-progress">
+        <div class="setup-progress-bar"><div class="setup-progress-fill" style="width:66%"></div></div>
+        <span class="setup-progress-label">Passo 2 de 3</span>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-section-title"><span>🏍️</span> Moto</div>
+        <div class="setup-row">
+          <div class="setup-field">
+            <label class="setup-label">Marca *</label>
+            <select class="setup-input" id="esetup-moto-marca">
+              <option value="">Selecionar...</option>
+              <option>Honda</option><option>Yamaha</option><option>Suzuki</option>
+              <option>Kawasaki</option><option>Shineray</option><option>Dafra</option><option>Outra</option>
+            </select>
+          </div>
+          <div class="setup-field">
+            <label class="setup-label">Modelo *</label>
+            <input class="setup-input" type="text" id="esetup-moto-modelo" placeholder="Ex: CG 160, Fazer 150..." />
+          </div>
+        </div>
+        <div class="setup-row">
+          <div class="setup-field">
+            <label class="setup-label">Ano *</label>
+            <input class="setup-input" type="number" id="esetup-moto-ano" placeholder="Ex: 2022" min="2000" max="2030" />
+          </div>
+          <div class="setup-field">
+            <label class="setup-label">Cor</label>
+            <input class="setup-input" type="text" id="esetup-moto-cor" placeholder="Ex: Vermelha" />
+          </div>
+        </div>
+        <div class="setup-field">
+          <label class="setup-label">Placa</label>
+          <input class="setup-input" type="text" id="esetup-moto-placa" placeholder="Ex: ABC-1234" maxlength="8" />
+        </div>
+      </div>
+
+      <button class="setup-next-btn" onclick="eSetupProximo(2)">Continuar →</button>
+      <div class="setup-skip"><a onclick="eSetupPular(2)">Pular por agora</a></div>
+    </div>
+
+    <!-- Passo 3: Documento -->
+    <div id="esetup-step3" style="display:none;">
+      <div class="setup-hero">
+        <span class="setup-hero-icon">📄</span>
+        <h2>Documento de habilitação</h2>
+        <p>Opcional, mas aumenta sua credibilidade. Envie uma foto da sua CNH para ganhar o selo ✅ Verificado.</p>
+      </div>
+
+      <div class="setup-progress">
+        <div class="setup-progress-bar"><div class="setup-progress-fill" style="width:100%"></div></div>
+        <span class="setup-progress-label">Passo 3 de 3</span>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-section-title"><span>🪪</span> CNH <span style="font-size:.7rem;font-weight:400;color:var(--text-muted);text-transform:none;letter-spacing:0;">(opcional)</span></div>
+        <div class="setup-row" style="margin-bottom:14px;">
+          <div class="setup-field">
+            <label class="setup-label">Número da CNH</label>
+            <input class="setup-input" type="text" id="esetup-cnh-num" placeholder="Ex: 01234567890" maxlength="11" />
+          </div>
+          <div class="setup-field">
+            <label class="setup-label">Categoria</label>
+            <select class="setup-input" id="esetup-cnh-cat">
+              <option value="">—</option>
+              <option value="A">A (motos)</option>
+              <option value="AB">AB (moto + carro)</option>
+              <option value="B">B (carro)</option>
+            </select>
+          </div>
+        </div>
+        <div class="setup-field">
+          <label class="setup-label">Validade</label>
+          <input class="setup-input" type="date" id="esetup-cnh-val" />
+        </div>
+        <div class="doc-upload" id="esetup-cnh-upload">
+          <input type="file" accept="image/*,application/pdf" onchange="eSetupCNHUpload(this)" />
+          <span class="du-icon">📸</span>
+          <div class="du-label">Foto da CNH — <strong>toque para enviar</strong></div>
+          <div style="font-size:.73rem;color:var(--text-muted);margin-top:4px;">JPG, PNG ou PDF</div>
+        </div>
+        <div class="doc-done" id="esetup-cnh-done">✅ <span id="esetup-cnh-filename">Documento enviado</span></div>
+      </div>
+
+      <button class="setup-next-btn" onclick="eSetupFinalizar()">🚀 Começar a entregar!</button>
+      <div class="setup-skip"><a onclick="eSetupFinalizar()">Pular e finalizar</a></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- =====================================================
+     APP (após login)
+====================================================== -->
+
+<!-- HEADER -->
+<header id="app-header" style="display:none;">
+  <div class="logo">Entrega<span>Já</span></div>
+  <div class="header-profile">
+    <span id="header-role-label"></span>
+    <button id="btn-sair">Sair</button>
+  </div>
+</header>
+
+<!-- TELA DE SELEÇÃO DE PERFIL -->
+<div id="screen-select">
+  <div class="select-hero fade-in">
+    <h1>Bem-vindo ao <span>EntregaJá</span> 🚀</h1>
+    <p>Conectando quem vende com quem entrega — rápido e fácil.</p>
+  </div>
+  <div class="select-cards fade-in">
+    <div class="role-card seller" onclick="escolherPerfil('vendedor')">
+      <span class="role-icon">🛒</span>
+      <h2>Sou Vendedor</h2>
+      <p>Crie pedidos de entrega e encontre um entregador disponível perto de você.</p>
+      <div class="choose-btn">Quero vender →</div>
+    </div>
+    <div class="role-card delivery" onclick="escolherPerfil('entregador')">
+      <span class="role-icon">🛵</span>
+      <h2>Sou Entregador</h2>
+      <p>Encontre pedidos disponíveis na sua região e ganhe dinheiro fazendo entregas.</p>
+      <div class="choose-btn">Quero entregar →</div>
+    </div>
+  </div>
+</div>
+
+<!-- TELA DO VENDEDOR — DASHBOARD COM TABS -->
+<div id="screen-vendedor" class="screen">
+  <div class="dash-wrap">
+  <div class="dash-content">
+
+  <!-- ── ABA: INÍCIO ── -->
+  <div class="tab-panel active" id="vtab-inicio">
+    <div class="dash-hero">
+      <div class="dash-hero-avatar">🛒</div>
+      <div class="dash-hero-info">
+        <h3 id="v-dash-nome">Olá, Vendedor!</h3>
+        <p id="v-dash-endereco">Nenhum endereço fixo salvo</p>
+      </div>
+      <div class="dash-hero-badge" id="v-dash-badge">● Online</div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-num" id="v-stat-total">0</div>
+        <div class="stat-lbl">Pedidos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="v-stat-hoje">0</div>
+        <div class="stat-lbl">Hoje</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="v-stat-drivers">0</div>
+        <div class="stat-lbl">Motoristas</div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <div class="qa-btn highlight" onclick="vAbrirAba('pedido')">
+        <div class="qa-icon">➕</div>
+        <div class="qa-label">Novo Pedido</div>
+        <div class="qa-sub">Criar entrega</div>
+      </div>
+      <div class="qa-btn" onclick="vAbrirAba('historico')">
+        <div class="qa-icon">📋</div>
+        <div class="qa-label">Histórico</div>
+        <div class="qa-sub">Suas entregas</div>
+      </div>
+      <div class="qa-btn" onclick="vAbrirAba('motoristas')">
+        <div class="qa-icon">🛵</div>
+        <div class="qa-label">Motoristas</div>
+        <div class="qa-sub">Quem entregou</div>
+      </div>
+      <div class="qa-btn" onclick="vAbrirAba('config')">
+        <div class="qa-icon">⚙️</div>
+        <div class="qa-label">Config</div>
+        <div class="qa-sub">Seus dados</div>
+      </div>
+    </div>
+
+    <!-- Últimas entregas resumido -->
+    <div style="font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:12px;">Últimas entregas</div>
+    <div id="v-ultimas-lista">
+      <div class="empty-state" style="padding:24px 0;">
+        <span class="icon" style="font-size:2rem;">📭</span>
+        <h3 style="font-size:.95rem;">Nenhuma entrega ainda</h3>
+        <p style="font-size:.8rem;">Toque em <strong>Novo Pedido</strong> para começar</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ABA: NOVO PEDIDO ── -->
+  <div class="tab-panel" id="vtab-pedido">
+    <h1 class="section-title">Novo Pedido 📦</h1>
+    <p class="section-subtitle" style="margin-bottom:20px;">Preencha rápido — só o essencial.</p>
+
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-num active" id="step1-num">1</div>
+      <span class="step-label active" id="step1-lbl">Endereços</span>
+    </div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-item">
+      <div class="step-num" id="step2-num">2</div>
+      <span class="step-label" id="step2-lbl">Produto</span>
+    </div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-item">
+      <div class="step-num" id="step3-num">3</div>
+      <span class="step-label" id="step3-lbl">Pagamento</span>
+    </div>
+  </div>
+
+  <!-- BOTÃO DE VOZ PRINCIPAL -->
+  <div class="voice-bar" onclick="abrirVoz('origem')" id="voice-bar-orig">
+    <div class="voice-btn-icon" id="vbicon-orig">🎙️</div>
+    <div class="voice-btn-text">
+      <h4>Falar endereço de origem</h4>
+      <p>Diga: "Bairro Aldeota, Rua das Flores, número 123, Fortaleza"</p>
+    </div>
+    <div class="voice-wave" id="vwave-orig">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <form id="form-pedido" onsubmit="return false;">
+    <!-- ORIGEM -->
+    <div class="card">
+      <div class="card-title"><span class="dot orange"></span>📍 Saída — de onde sai?</div>
+      <!-- Endereço salvo ou manual -->
+      <div class="form-group" id="orig-saved-group">
+        <label>Usar endereço salvo</label>
+        <div class="addr-select-bar">
+          <select id="orig-saved-select" onchange="preencherOrigSalvo(this.value)">
+            <option value="">— digitar manualmente —</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Cidade e Bairro *</label>
+        <input type="text" id="orig-cidade-bairro" placeholder="Ex: Fortaleza — Aldeota" required />
+      </div>
+      <div class="form-group">
+        <label>Rua e Número *</label>
+        <input type="text" id="orig-rua-numero" placeholder="Ex: Rua das Flores, 123" required />
+      </div>
+      <div class="form-group">
+        <label>Referência</label>
+        <input type="text" id="orig-ref" placeholder="Ex: Próximo ao mercado, portão azul..." />
+      </div>
+    </div>
+
+    <!-- DESTINO -->
+    <!-- BOTÃO DE VOZ DESTINO -->
+    <div class="voice-bar" onclick="abrirVoz('destino')" id="voice-bar-dest" style="border-color:rgba(255,107,43,.2);background:linear-gradient(135deg,rgba(255,107,43,.06),rgba(0,229,160,.04));">
+      <div class="voice-btn-icon" id="vbicon-dest" style="background:linear-gradient(135deg,var(--accent2),#e0561e);box-shadow:0 4px 16px rgba(255,107,43,.35);">🎙️</div>
+      <div class="voice-btn-text">
+        <h4>Falar endereço de destino</h4>
+        <p>Diga: "Entregar no Centro, Avenida Dom Luís, número 456, Fortaleza"</p>
+      </div>
+      <div class="voice-wave" id="vwave-dest" style="--wave-color:var(--accent2);">
+        <span style="background:var(--accent2)"></span><span style="background:var(--accent2)"></span><span style="background:var(--accent2)"></span><span style="background:var(--accent2)"></span><span style="background:var(--accent2)"></span><span style="background:var(--accent2)"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>🏁 Destino — para onde vai?</div>
+      <div class="form-group">
+        <label>Cidade e Bairro *</label>
+        <input type="text" id="dest-cidade-bairro" placeholder="Ex: Fortaleza — Centro" required />
+      </div>
+      <div class="form-group">
+        <label>Rua e Número *</label>
+        <input type="text" id="dest-rua-numero" placeholder="Ex: Av. Dom Luís, 456" required />
+      </div>
+      <div class="form-group">
+        <label>Referência</label>
+        <input type="text" id="dest-ref" placeholder="Ex: Em frente ao banco, casa amarela..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome do Destinatário</label>
+          <input type="text" id="dest-nome" placeholder="Ex: João Silva" />
+        </div>
+        <div class="form-group">
+          <label>Telefone</label>
+          <input type="tel" id="dest-tel" placeholder="(85) 9 9999-9999" />
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUTO -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>📦 Produto / Descrição</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>O que será entregue? *</label>
+          <input type="text" id="prod-nome" placeholder="Ex: Caixas de roupas, alimentos..." required />
+        </div>
+        <div class="form-group">
+          <label>Tamanho do Pacote</label>
+          <select id="prod-tamanho">
+            <option value="">Selecionar...</option>
+            <option value="pequeno">📦 Pequeno (cabe em mochila)</option>
+            <option value="medio">🗃️ Médio (caixa média)</option>
+            <option value="grande">📫 Grande (caixa grande)</option>
+            <option value="fragil">🥚 Frágil (cuidado especial)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Observações para o entregador</label>
+        <textarea id="prod-obs" rows="3" placeholder="Ex: Chamar no interfone, deixar com o porteiro..."></textarea>
+      </div>
+    </div>
+
+    <!-- PAGAMENTO -->
+    <div class="card">
+      <div class="card-title"><span class="dot orange"></span>💳 Pagamento</div>
+      <div class="form-group">
+        <label>Forma de Pagamento *</label>
+        <div class="payment-toggle">
+          <div class="pay-option active" id="pay-dinheiro" onclick="selecionarPagamento('dinheiro')">💵 Dinheiro</div>
+          <div class="pay-option" id="pay-cartao" onclick="selecionarPagamento('cartao')">💳 Cartão</div>
+          <div class="pay-option" id="pay-pix" onclick="selecionarPagamento('pix')">⚡ Pix</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quem paga a entrega?</label>
+          <select id="pagador">
+            <option value="remetente">Remetente (eu pago)</option>
+            <option value="destinatario">Destinatário (paga na entrega)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Valor do Frete (R$)</label>
+          <input type="number" id="valor-frete" placeholder="Ex: 15.00" step="0.50" min="0" />
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-secondary" onclick="buscarEntregador()">
+      🔍 Buscar Entregador Disponível
+    </button>
+  </form>
+  </div><!-- /vtab-pedido -->
+
+  <!-- ── ABA: HISTÓRICO ── -->
+  <div class="tab-panel" id="vtab-historico">
+    <h1 class="section-title">Histórico de Entregas 📋</h1>
+    <p class="section-subtitle" style="margin-bottom:20px;">Todos os seus pedidos realizados.</p>
+    <div id="v-hist-lista" class="hist-list">
+      <div class="empty-state" style="padding:32px 0;">
+        <span class="icon" style="font-size:2rem;">📭</span>
+        <h3 style="font-size:.95rem;">Nenhuma entrega ainda</h3>
+        <p style="font-size:.8rem;">Seus pedidos finalizados aparecem aqui</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ABA: MOTORISTAS ── -->
+  <div class="tab-panel" id="vtab-motoristas">
+    <h1 class="section-title">Motoristas 🛵</h1>
+    <p class="section-subtitle" style="margin-bottom:20px;">Entregadores que já trabalharam com você.</p>
+    <div id="v-mot-lista" class="hist-list">
+      <div class="empty-state" style="padding:32px 0;">
+        <span class="icon" style="font-size:2rem;">🛵</span>
+        <h3 style="font-size:.95rem;">Nenhum motorista ainda</h3>
+        <p style="font-size:.8rem;">Após sua primeira entrega, o histórico aparece aqui</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ABA: CONFIG ── -->
+  <div class="tab-panel" id="vtab-config">
+    <h1 class="section-title">Configurações ⚙️</h1>
+
+    <!-- Endereços fixos -->
+    <div class="config-section">
+      <div class="config-title"><span>📍</span> Endereços salvos</div>
+      <div id="v-config-enderecos">
+        <p style="font-size:.83rem;color:var(--text-muted);">Nenhum endereço salvo.</p>
+      </div>
+      <button class="config-edit-btn" style="margin-top:12px;width:100%;padding:10px;" onclick="vAbrirSetupEnderecos()">
+        ➕ Adicionar / Editar endereços
+      </button>
+    </div>
+
+    <!-- Dados do vendedor -->
+    <div class="config-section">
+      <div class="config-title"><span>👤</span> Meu perfil</div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">Nome</span>
+          <span class="config-row-val" id="v-cfg-nome">—</span>
+        </div>
+        <button class="config-edit-btn" onclick="vEditarNome()">Editar</button>
+      </div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">Telefone</span>
+          <span class="config-row-val" id="v-cfg-tel">—</span>
+        </div>
+        <button class="config-edit-btn" onclick="vEditarTel()">Editar</button>
+      </div>
+    </div>
+
+    <button class="setup-next-btn" style="background:rgba(255,107,43,.15);color:var(--accent2);border:1.5px solid rgba(255,107,43,.25);" onclick="document.getElementById('btn-sair').click()">
+      Sair da conta
+    </button>
+  </div>
+
+  </div><!-- /dash-content -->
+  </div><!-- /dash-wrap -->
+
+  <!-- BOTTOM TAB BAR VENDEDOR -->
+  <div class="bottom-tabs" id="v-bottom-tabs">
+    <button class="btab active" id="vbt-inicio"    onclick="vAbrirAba('inicio')">
+      <span class="btab-icon">🏠</span>
+      <span class="btab-label">Início</span>
+    </button>
+    <button class="btab" id="vbt-pedido"   onclick="vAbrirAba('pedido')" style="position:relative;">
+      <span class="btab-icon">➕</span>
+      <span class="btab-label">Pedido</span>
+    </button>
+    <button class="btab" id="vbt-historico" onclick="vAbrirAba('historico')">
+      <span class="btab-icon">📋</span>
+      <span class="btab-label">Histórico</span>
+    </button>
+    <button class="btab" id="vbt-motoristas" onclick="vAbrirAba('motoristas')">
+      <span class="btab-icon">🛵</span>
+      <span class="btab-label">Motoristas</span>
+    </button>
+    <button class="btab" id="vbt-config"   onclick="vAbrirAba('config')">
+      <span class="btab-icon">⚙️</span>
+      <span class="btab-label">Config</span>
+    </button>
+  </div>
+</div>
+
+<!-- TELA DO ENTREGADOR — DASHBOARD COM TABS -->
+<div id="screen-entregador" class="screen">
+  <div class="dash-wrap">
+  <div class="dash-content">
+
+  <!-- ── ABA: PEDIDOS ── -->
+  <div class="tab-panel active" id="etab-pedidos">
+    <div class="dash-hero" style="background:linear-gradient(135deg,rgba(255,107,43,.08),rgba(0,229,160,.05));border-color:rgba(255,107,43,.15);">
+      <div class="dash-hero-avatar" style="background:linear-gradient(135deg,var(--accent2),#e0561e);">🛵</div>
+      <div class="dash-hero-info">
+        <h3 id="e-dash-nome">Olá, Entregador!</h3>
+        <p id="e-dash-cidade">Cidade não configurada</p>
+      </div>
+      <div class="dash-hero-badge" id="e-dash-badge" style="background:rgba(255,107,43,.1);color:var(--accent2);border-color:rgba(255,107,43,.2);">● Offline</div>
+    </div>
+
+    <div class="delivery-status-bar">
+      <div class="status-indicator">
+        <div class="status-dot offline" id="status-dot"></div>
+        <span id="status-txt">Offline — ative para receber pedidos</span>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="toggle-online" onchange="toggleOnline()" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-num" id="e-stat-total">0</div>
+        <div class="stat-lbl">Entregas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="e-stat-hoje">0</div>
+        <div class="stat-lbl">Hoje</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="e-stat-lojas">0</div>
+        <div class="stat-lbl">Lojas</div>
+      </div>
+    </div>
+
+    <div id="entregador-content">
+      <div class="empty-state" id="empty-state">
+        <span class="icon">📡</span>
+        <h3>Ative seu status para ver pedidos</h3>
+        <p>Ligue o botão acima para começar a receber pedidos disponíveis na sua área.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ABA: HISTÓRICO DE LOJAS ── -->
+  <div class="tab-panel" id="etab-historico">
+    <h1 class="section-title">Histórico de Lojas 🏪</h1>
+    <p class="section-subtitle" style="margin-bottom:20px;">Vendedores para quem você já entregou.</p>
+    <div id="e-hist-lista" class="hist-list">
+      <div class="empty-state" style="padding:32px 0;">
+        <span class="icon" style="font-size:2rem;">🏪</span>
+        <h3 style="font-size:.95rem;">Nenhuma loja ainda</h3>
+        <p style="font-size:.8rem;">As lojas aparecem conforme você faz entregas</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ABA: CONFIG ENTREGADOR ── -->
+  <div class="tab-panel" id="etab-config">
+    <h1 class="section-title">Configurações ⚙️</h1>
+
+    <div class="config-section">
+      <div class="config-title"><span>🏍️</span> Minha moto</div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">Modelo</span>
+          <span class="config-row-val" id="e-cfg-moto">Não informado</span>
+        </div>
+        <button class="config-edit-btn" onclick="eAbrirSetupMoto()">Editar</button>
+      </div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">Placa</span>
+          <span class="config-row-val" id="e-cfg-placa">Não informada</span>
+        </div>
+      </div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">Ano</span>
+          <span class="config-row-val" id="e-cfg-ano">Não informado</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="config-section">
+      <div class="config-title"><span>🏙️</span> Cidades de atuação</div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">Cidades</span>
+          <span class="config-row-val" id="e-cfg-cidades">Não configurado</span>
+        </div>
+        <button class="config-edit-btn" onclick="eAbrirSetupCidade()">Editar</button>
+      </div>
+    </div>
+
+    <div class="config-section">
+      <div class="config-title"><span>🪪</span> Documentos</div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">CNH</span>
+          <span class="config-row-val" id="e-cfg-cnh">Não informada</span>
+        </div>
+      </div>
+      <div class="config-row">
+        <div class="config-row-left">
+          <span class="config-row-key">GPS</span>
+          <span class="config-row-val" id="e-cfg-gps">Não ativado</span>
+        </div>
+        <button class="config-edit-btn" onclick="eSetupAtivarGPS()">Ativar</button>
+      </div>
+    </div>
+
+    <button class="setup-next-btn" style="background:rgba(255,107,43,.15);color:var(--accent2);border:1.5px solid rgba(255,107,43,.25);" onclick="document.getElementById('btn-sair').click()">
+      Sair da conta
+    </button>
+  </div>
+
+  </div><!-- /dash-content -->
+  </div><!-- /dash-wrap -->
+
+  <!-- BOTTOM TAB BAR ENTREGADOR -->
+  <div class="bottom-tabs" id="e-bottom-tabs">
+    <button class="btab active" id="ebt-pedidos"   onclick="eAbrirAba('pedidos')">
+      <span class="btab-icon">📡</span>
+      <span class="btab-label">Pedidos</span>
+    </button>
+    <button class="btab" id="ebt-historico" onclick="eAbrirAba('historico')">
+      <span class="btab-icon">🏪</span>
+      <span class="btab-label">Lojas</span>
+    </button>
+    <button class="btab" id="ebt-config"    onclick="eAbrirAba('config')">
+      <span class="btab-icon">⚙️</span>
+      <span class="btab-label">Config</span>
+    </button>
+  </div>
+</div>
+
+<!-- OVERLAY DE VOZ -->
+<div class="voice-overlay" id="voice-overlay">
+  <div class="voice-mic-big" id="voice-mic-big">🎙️</div>
+  <h2 id="voice-title">Ouvindo...</h2>
+  <p class="hint" id="voice-hint">Fale naturalmente: <em>"Bairro Aldeota, Rua das Flores, número 123, Fortaleza"</em></p>
+  <div class="voice-transcript-box" id="voice-transcript-box">
+    <span class="placeholder" id="voice-placeholder">Aguardando sua voz...</span>
+  </div>
+  <div class="voice-parsed" id="voice-parsed" style="display:none;"></div>
+  <div class="voice-actions">
+    <button class="v-btn v-btn-cancel"  onclick="fecharVoz()">✕ Cancelar</button>
+    <button class="v-btn v-btn-retry"   id="btn-retry-voice"  onclick="reiniciarVoz()" style="display:none;">🔄 Tentar novamente</button>
+    <button class="v-btn v-btn-confirm" id="btn-confirm-voice" onclick="confirmarVoz()" style="display:none;">✅ Confirmar</button>
+  </div>
+</div>
+
+<!-- OVERLAY DE BUSCA -->
+<div class="search-overlay" id="search-overlay">
+  <div class="radar">
+    <div class="radar-ring"></div>
+    <div class="radar-ring"></div>
+    <div class="radar-ring"></div>
+    <div class="radar-center">
+      <div class="radar-dot">🔍</div>
+    </div>
+  </div>
+  <div class="search-title">Procurando entregadores...</div>
+  <div class="search-subtitle" id="search-status-txt">Buscando na sua região</div>
+  <div class="search-dots"><span></span><span></span><span></span></div>
+  <button id="btn-cancelar-busca" onclick="cancelarBusca()">✕ Cancelar</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  /* ======================================================
+     AUTH SCREEN — ESTRELAS, MOTOS E LÓGICA
+  ====================================================== */
+
+  // Gera estrelas aleatórias
+  (function gerarEstrelas() {
+    const container = document.getElementById('stars');
+    for (let i = 0; i < 70; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = Math.random() * 2.5 + .5;
+      s.style.cssText = `
+        left: ${Math.random() * 100}%;
+        top: ${Math.random() * 55}%;
+        width: ${size}px; height: ${size}px;
+        --tw-dur: ${(Math.random() * 3 + 2).toFixed(1)}s;
+        --tw-delay: ${(Math.random() * 4).toFixed(1)}s;
+        --tw-op: ${(Math.random() * .5 + .3).toFixed(2)};
+      `;
+      container.appendChild(s);
+    }
+  })();
+
+  // Definições das bikes
+  const bikes = [
+    { rider: '🧑', body: '🛵', box: '📦', dur: 8,  delay: 0,    reverse: false },
+    { rider: '👩', body: '🛵', box: '🎁', dur: 11, delay: 2.5,  reverse: false },
+    { rider: '🧔', body: '🏍️', box: '📬', dur: 9,  delay: 5,    reverse: false },
+    { rider: '👧', body: '🛵', box: '📦', dur: 13, delay: 1.2,  reverse: true  },
+    { rider: '🧑', body: '🏍️', box: '🛍️', dur: 10, delay: 7,    reverse: false },
+  ];
+
+  (function spawnBikes() {
+    const lane = document.getElementById('bike-lane');
+    bikes.forEach(b => {
+      const el = document.createElement('div');
+      el.className = 'bike' + (b.reverse ? ' reverse' : '');
+      el.style.cssText = `
+        animation-duration: ${b.dur}s;
+        animation-delay: -${b.delay}s;
+      `;
+      el.innerHTML = `
+        <span class="bike-rider">${b.rider}</span>
+        <span class="bike-body">${b.body}</span>
+        <span class="bike-box">${b.box}</span>
+      `;
+      lane.appendChild(el);
+    });
+  })();
+
+  // Tabs login/cadastro
+  function switchAuthTab(tab) {
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('tab-cadastro').classList.toggle('active', tab === 'cadastro');
+    document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+    document.getElementById('panel-cadastro').classList.toggle('active', tab === 'cadastro');
+  }
+
+  function fazerLogin() {
+    const u = document.getElementById('login-user').value.trim();
+    if (!u) {
+      mostrarToast('⚠️ Preencha seu telefone ou e-mail!', 'error');
+      return;
+    }
+    // Detecta perfil pelo e-mail / demo
+    if (u.toLowerCase().includes('entregador')) {
+      entrarComo('entregador');
+    } else {
+      entrarComo('vendedor');
+    }
+  }
+
+  function entrarComo(perfil) {
+    // Esconde tela de auth
+    document.getElementById('screen-auth').classList.add('hidden');
+    // Vai direto pro painel certo
+    escolherPerfil(perfil);
+  }
+
+  /* ======================================================
+     APP STATE
+  ====================================================== */
+  let perfilAtual = null;
+  let pagamentoSelecionado = 'dinheiro';
+  let entregadorOnline = false;
+  let pedidoGerado = null;
+  let buscaTimer = null;
+
+  function escolherPerfil(perfil) {
+    perfilAtual = perfil;
+    // Esconde seleção (caso venha de lá)
+    document.getElementById('screen-select').style.display = 'none';
+    document.getElementById('app-header').style.display = 'flex';
+
+    if (perfil === 'vendedor') {
+      document.getElementById('header-role-label').innerHTML =
+        '<span class="badge badge-seller">🛒 Vendedor</span>';
+      mostrarTela('screen-vendedor');
+    } else {
+      document.getElementById('header-role-label').innerHTML =
+        '<span class="badge badge-delivery">🛵 Entregador</span>';
+      mostrarTela('screen-entregador');
+    }
+  }
+
+  function mostrarTela(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    el.classList.add('active');
+    el.classList.add('fade-in');
+    setTimeout(() => el.classList.remove('fade-in'), 500);
+  }
+
+  document.getElementById('btn-sair').onclick = () => {
+    // Volta pra tela de auth
+    perfilAtual = null;
+    document.getElementById('app-header').style.display = 'none';
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-select').style.display = 'none';
+    document.getElementById('screen-auth').classList.remove('hidden');
+    // Reset entregador
+    document.getElementById('toggle-online').checked = false;
+    entregadorOnline = false;
+    document.getElementById('entregador-content').innerHTML = `
+      <div class="empty-state">
+        <span class="icon">📡</span>
+        <h3>Ative seu status para ver pedidos</h3>
+        <p>Ligue o botão acima para começar a receber pedidos disponíveis na sua área.</p>
+      </div>`;
+    document.getElementById('status-dot').className = 'status-dot offline';
+    document.getElementById('status-txt').textContent = 'Offline — ative para receber pedidos';
+  };
+
+  // ===== PAGAMENTO =====
+  function selecionarPagamento(tipo) {
+    pagamentoSelecionado = tipo;
+    document.querySelectorAll('.pay-option').forEach(el => el.classList.remove('active'));
+    document.getElementById('pay-' + tipo).classList.add('active');
+  }
+
+  // ===== VALIDAÇÃO =====
+  function validarForm() {
+    const campos = ['orig-cidade','orig-bairro','orig-rua','orig-numero','dest-cidade','dest-bairro','dest-rua','dest-numero','prod-nome'];
+    for (const id of campos) {
+      const el = document.getElementById(id);
+      if (!el.value.trim()) {
+        el.focus();
+        mostrarToast('⚠️ Preencha todos os campos obrigatórios!', 'error');
+        el.style.borderColor = 'var(--accent2)';
+        setTimeout(() => el.style.borderColor = '', 2000);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // ===== BUSCAR ENTREGADOR =====
+  function buscarEntregador() {
+    if (!validarForm()) return;
+
+    pedidoGerado = {
+      id: 'PED-' + Math.floor(Math.random() * 90000 + 10000),
+      orig: {
+        cidade: document.getElementById('orig-cidade').value.trim(),
+        bairro: document.getElementById('orig-bairro').value.trim(),
+        rua: document.getElementById('orig-rua').value.trim(),
+        numero: document.getElementById('orig-numero').value.trim(),
+        comp: document.getElementById('orig-comp').value.trim(),
+      },
+      dest: {
+        cidade: document.getElementById('dest-cidade').value.trim(),
+        bairro: document.getElementById('dest-bairro').value.trim(),
+        rua: document.getElementById('dest-rua').value.trim(),
+        numero: document.getElementById('dest-numero').value.trim(),
+        comp: document.getElementById('dest-comp').value.trim(),
+        nome: document.getElementById('dest-nome').value.trim(),
+        tel: document.getElementById('dest-tel').value.trim(),
+      },
+      produto: document.getElementById('prod-nome').value.trim(),
+      tamanho: document.getElementById('prod-tamanho').value,
+      obs: document.getElementById('prod-obs').value.trim(),
+      pagamento: pagamentoSelecionado,
+      frete: document.getElementById('valor-frete').value || '0',
+      ts: Date.now(),
+    };
+
+    const overlay = document.getElementById('search-overlay');
+    overlay.classList.add('active');
+
+    const msgs = [
+      'Buscando na sua região...',
+      'Verificando entregadores disponíveis...',
+      'Quase lá! Conectando...',
+    ];
+    let i = 0;
+    const statusEl = document.getElementById('search-status-txt');
+    const msgInterval = setInterval(() => {
+      i = (i + 1) % msgs.length;
+      statusEl.textContent = msgs[i];
+    }, 2000);
+
+    const delay = 4000 + Math.random() * 2000;
+    buscaTimer = setTimeout(() => {
+      clearInterval(msgInterval);
+      overlay.classList.remove('active');
+      mostrarPedidoAceito();
+    }, delay);
+  }
+
+  function cancelarBusca() {
+    clearTimeout(buscaTimer);
+    document.getElementById('search-overlay').classList.remove('active');
+    mostrarToast('Busca cancelada.', 'error');
+  }
+
+  function mostrarPedidoAceito() {
+    const p = pedidoGerado;
+    const payIcons = { dinheiro: '💵 Dinheiro', cartao: '💳 Cartão', pix: '⚡ Pix' };
+    const entregadores = ['Carlos S.','Marcos A.','Felipe R.','Diego M.','Lucas T.'];
+    const nomeEnt = entregadores[Math.floor(Math.random() * entregadores.length)];
+    const motos = ['🛵 Honda CG 160','🏍️ Yamaha Fazer','🛵 Biz 125','🏍️ Pop 110'];
+    const moto = motos[Math.floor(Math.random() * motos.length)];
+
+    const form = document.getElementById('form-pedido');
+    form.style.display = 'none';
+
+    const section = document.getElementById('screen-vendedor');
+    const successDiv = document.createElement('div');
+    successDiv.className = 'pedido-aceito fade-in';
+    successDiv.innerHTML = `
+      <div class="success-icon">✅</div>
+      <h3>Entregador encontrado!</h3>
+      <p>Seu pedido foi aceito. Acompanhe os detalhes abaixo.</p>
+
+      <div style="background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.2);border-radius:12px;padding:16px;margin-bottom:16px;text-align:left;">
+        <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:4px;font-weight:600;">ENTREGADOR</div>
+        <div style="font-size:1rem;font-weight:700;margin-bottom:4px;">🧑‍🦱 ${nomeEnt}</div>
+        <div style="font-size:.85rem;color:var(--text-muted);">${moto} &nbsp;·&nbsp; ⭐ 4.${Math.floor(Math.random()*5)+5}</div>
+      </div>
+
+      <div class="route-detail">
+        <div style="font-size:.8rem;color:var(--text-muted);font-weight:600;margin-bottom:12px;">ROTA DA ENTREGA — #${p.id}</div>
+        <div class="route-step">
+          <div class="step-icon">🟠</div>
+          <div class="step-info">
+            <strong>Saída: ${p.orig.rua}, Nº ${p.orig.numero}${p.orig.comp ? ' — ' + p.orig.comp : ''}</strong>
+            <span>${p.orig.bairro}, ${p.orig.cidade}</span>
+          </div>
+        </div>
+        <div style="margin-left:14px;height:20px;border-left:2px dashed var(--border);"></div>
+        <div class="route-step">
+          <div class="step-icon">🟢</div>
+          <div class="step-info">
+            <strong>Destino: ${p.dest.rua}, Nº ${p.dest.numero}${p.dest.comp ? ' — ' + p.dest.comp : ''}</strong>
+            <span>${p.dest.bairro}, ${p.dest.cidade}${p.dest.nome ? ' · 👤 ' + p.dest.nome : ''}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;">
+        <div style="background:var(--surface2);border-radius:10px;padding:12px 16px;flex:1;min-width:120px;">
+          <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:4px;">Pagamento</div>
+          <div style="font-weight:700;">${payIcons[p.pagamento]}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:12px 16px;flex:1;min-width:120px;">
+          <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:4px;">Produto</div>
+          <div style="font-weight:700;">📦 ${p.produto}</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:10px;padding:12px 16px;flex:1;min-width:120px;">
+          <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:4px;">Frete</div>
+          <div style="font-weight:700;color:var(--accent);">R$ ${parseFloat(p.frete||0).toFixed(2)}</div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="novoPedido()">+ Criar Novo Pedido</button>
+    `;
+
+    const titles = section.querySelectorAll('.section-title, .section-subtitle, .steps');
+    titles.forEach(el => el.style.display = 'none');
+    section.appendChild(successDiv);
+    mostrarToast('🎉 Entregador encontrado!', 'success');
+  }
+
+  function novoPedido() {
+    document.querySelectorAll('.pedido-aceito').forEach(el => el.remove());
+    const form = document.getElementById('form-pedido');
+    form.style.display = 'block';
+    form.reset();
+    pagamentoSelecionado = 'dinheiro';
+    document.querySelectorAll('.pay-option').forEach(el => el.classList.remove('active'));
+    document.getElementById('pay-dinheiro').classList.add('active');
+    const titles = document.querySelectorAll('#screen-vendedor .section-title, #screen-vendedor .section-subtitle, #screen-vendedor .steps');
+    titles.forEach(el => el.style.display = '');
+  }
+
+  // ===== ENTREGADOR =====
+  function toggleOnline() {
+    entregadorOnline = document.getElementById('toggle-online').checked;
+    const dot = document.getElementById('status-dot');
+    const txt = document.getElementById('status-txt');
+
+    if (entregadorOnline) {
+      dot.className = 'status-dot online';
+      txt.textContent = 'Online — procurando pedidos na região...';
+      iniciarBuscaPedidos();
+    } else {
+      dot.className = 'status-dot offline';
+      txt.textContent = 'Offline — ative para receber pedidos';
+      document.getElementById('entregador-content').innerHTML = `
+        <div class="empty-state">
+          <span class="icon">📡</span>
+          <h3>Ative seu status para ver pedidos</h3>
+          <p>Ligue o botão acima para começar a receber pedidos disponíveis.</p>
+        </div>`;
+    }
+  }
+
+  function iniciarBuscaPedidos() {
+    const content = document.getElementById('entregador-content');
+    content.innerHTML = `
+      <div class="searching-spinner">
+        <span class="spin">🔄</span>
+        <span>Buscando entregas disponíveis na sua cidade...</span>
+      </div>
+      <div id="lista-pedidos"></div>`;
+
+    const pedidos = [
+      {
+        id: 'PED-38291', novo: true,
+        origRua: 'Rua das Acácias', origNum: '47', origBairro: 'Aldeota', origCidade: 'Fortaleza',
+        destRua: 'Av. Bezerra de Menezes', destNum: '1200', destBairro: 'São Gerardo', destCidade: 'Fortaleza',
+        produto: 'Caixa de roupas', pagamento: '💵 Dinheiro', frete: 'R$ 18,00',
+      },
+      {
+        id: 'PED-55032', novo: false,
+        origRua: 'Rua Tibúrcio Cavalcante', origNum: '310', origBairro: 'Meireles', origCidade: 'Fortaleza',
+        destRua: 'Rua José Vilar', destNum: '78', destBairro: 'Dionísio Torres', destCidade: 'Fortaleza',
+        produto: 'Documentos', pagamento: '⚡ Pix', frete: 'R$ 12,00',
+      },
+      {
+        id: 'PED-71890', novo: true,
+        origRua: 'Av. Washington Soares', origNum: '1032', origBairro: 'Edson Queiroz', origCidade: 'Fortaleza',
+        destRua: 'Rua Floriano Peixoto', destNum: '512', destBairro: 'Centro', destCidade: 'Fortaleza',
+        produto: 'Alimentos (frágil)', pagamento: '💳 Cartão', frete: 'R$ 22,50',
+      },
+    ];
+
+    let idx = 0;
+    function adicionarPedido() {
+      if (!entregadorOnline || idx >= pedidos.length) return;
+      const p = pedidos[idx++];
+      const lista = document.getElementById('lista-pedidos');
+      if (!lista) return;
+      const card = document.createElement('div');
+      card.className = `delivery-card${p.novo ? ' new' : ''} fade-in`;
+      card.innerHTML = `
+        <div class="dc-header">
+          <span class="dc-id">#${p.id}</span>
+          ${p.novo ? '<span class="dc-new-badge">🔥 NOVO</span>' : '<span style="font-size:.75rem;color:var(--text-muted);">Disponível</span>'}
+        </div>
+        <div class="dc-route">
+          <div class="dc-addr">
+            <strong>🟠 ${p.origRua}, Nº ${p.origNum}</strong>
+            <span>${p.origBairro}, ${p.origCidade}</span>
+          </div>
+          <div class="arrow">→</div>
+          <div class="dc-addr">
+            <strong>🟢 ${p.destRua}, Nº ${p.destNum}</strong>
+            <span>${p.destBairro}, ${p.destCidade}</span>
+          </div>
+        </div>
+        <div class="dc-footer">
+          <div class="dc-info">
+            <div class="dc-info-item"><span class="icon">📦</span><strong>${p.produto}</strong></div>
+            <div class="dc-info-item"><span class="icon">💰</span><span>${p.pagamento}</span></div>
+            <div class="dc-info-item"><span class="icon">🤑</span><strong style="color:var(--accent);">${p.frete}</strong></div>
+          </div>
+          <button class="btn-aceitar" onclick="aceitarPedido(this, '${p.id}', '${p.origRua}, Nº ${p.origNum} — ${p.origBairro}', '${p.destRua}, Nº ${p.destNum} — ${p.destBairro}')">
+            ✅ Aceitar
+          </button>
+        </div>`;
+      lista.appendChild(card);
+      if (idx < pedidos.length) setTimeout(adicionarPedido, 2500);
+    }
+    setTimeout(adicionarPedido, 2000);
+  }
+
+  function aceitarPedido(btn, id, orig, dest) {
+    btn.textContent = '⏳ Aceitando...';
+    btn.disabled = true;
+    setTimeout(() => {
+      const content = document.getElementById('entregador-content');
+      content.innerHTML = `
+        <div class="pedido-aceito fade-in" style="text-align:left;">
+          <div class="success-icon" style="text-align:center;">🎉</div>
+          <h3 style="text-align:center;margin-bottom:6px;">Pedido aceito!</h3>
+          <p style="text-align:center;margin-bottom:20px;">Dirija-se ao endereço de origem para retirar o pacote.</p>
+          <div class="route-detail">
+            <div style="font-size:.8rem;color:var(--text-muted);font-weight:600;margin-bottom:12px;">PEDIDO #${id}</div>
+            <div class="route-step">
+              <div class="step-icon">🟠</div>
+              <div class="step-info">
+                <strong>Retirar em:</strong>
+                <span>${orig}</span>
+              </div>
+            </div>
+            <div style="margin-left:14px;height:20px;border-left:2px dashed var(--border);"></div>
+            <div class="route-step">
+              <div class="step-icon">🟢</div>
+              <div class="step-info">
+                <strong>Entregar em:</strong>
+                <span>${dest}</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:16px;">
+            <button class="btn btn-primary" onclick="entregarConcluido()">✅ Confirmar Entrega</button>
+            <button class="btn btn-outline" style="flex:0.5;" onclick="voltarListaPedidos()">← Voltar</button>
+          </div>
+        </div>`;
+      mostrarToast('✅ Pedido aceito! Boa entrega!', 'success');
+      document.getElementById('status-txt').textContent = 'Em rota — entrega em andamento';
+    }, 1200);
+  }
+
+  function entregarConcluido() {
+    mostrarToast('🎉 Entrega concluída! Parabéns!', 'success');
+    voltarListaPedidos();
+  }
+
+  function voltarListaPedidos() {
+    if (entregadorOnline) iniciarBuscaPedidos();
+  }
+
+  // ===== VOZ =====
+  let voiceTarget   = null;
+  let recognition   = null;
+  let voiceResult   = '';
+  let parsedData    = {};
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function abrirVoz(target) {
+    if (!SpeechRecognition) {
+      mostrarToast('⚠️ Seu navegador não suporta reconhecimento de voz. Use Chrome.', 'error');
+      return;
+    }
+    voiceTarget = target;
+    voiceResult = '';
+    parsedData  = {};
+
+    document.getElementById('voice-transcript-box').innerHTML = '<span class="placeholder">Aguardando sua voz...</span>';
+    document.getElementById('voice-parsed').style.display = 'none';
+    document.getElementById('voice-parsed').innerHTML = '';
+    document.getElementById('btn-confirm-voice').style.display = 'none';
+    document.getElementById('btn-retry-voice').style.display = 'none';
+    document.getElementById('voice-mic-big').className = 'voice-mic-big';
+    document.getElementById('voice-mic-big').textContent = '🎙️';
+
+    const isOrigem = target === 'origem';
+    document.getElementById('voice-title').textContent = isOrigem ? 'Ouvindo origem...' : 'Ouvindo destino...';
+    document.getElementById('voice-hint').innerHTML = isOrigem
+      ? 'Diga: <em>"Bairro Aldeota, Rua das Flores, número 123, Fortaleza"</em>'
+      : 'Diga: <em>"Centro, Avenida Dom Luís, número 456, Fortaleza"</em>';
+
+    document.getElementById('voice-overlay').classList.add('active');
+    iniciarReconhecimento();
+  }
+
+  function iniciarReconhecimento() {
+    if (recognition) { try { recognition.abort(); } catch(e){} }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = 'pt-BR';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.continuous = false;
+
+    const box = document.getElementById('voice-transcript-box');
+    const mic = document.getElementById('voice-mic-big');
+
+    recognition.onstart = () => {
+      mic.className = 'voice-mic-big';
+      mic.textContent = '🎙️';
+      box.innerHTML = '<span class="placeholder" style="color:var(--accent);">🔴 Gravando... fale agora</span>';
+    };
+
+    recognition.onresult = (e) => {
+      let interim = '', final = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += t;
+        else interim += t;
+      }
+      voiceResult = final || interim;
+      box.innerHTML = `<span style="color:${final ? 'var(--text)' : 'var(--text-muted)'}">${voiceResult || '...'}</span>`;
+    };
+
+    recognition.onend = () => {
+      mic.className = 'voice-mic-big stopped';
+      mic.textContent = '✅';
+      if (voiceResult.trim()) {
+        processarTranscricao(voiceResult);
+      } else {
+        box.innerHTML = '<span style="color:var(--accent2)">Nenhuma fala detectada. Tente novamente.</span>';
+        document.getElementById('btn-retry-voice').style.display = 'inline-flex';
+      }
+    };
+
+    recognition.onerror = (e) => {
+      mic.className = 'voice-mic-big stopped';
+      const msgs = {
+        'no-speech':   'Não ouvi nada. Tente novamente.',
+        'audio-capture': 'Microfone não encontrado.',
+        'not-allowed': 'Permissão de microfone negada. Autorize e tente de novo.',
+        'network':     'Erro de rede. Verifique sua conexão.',
+      };
+      box.innerHTML = `<span style="color:var(--accent2)">${msgs[e.error] || 'Erro: ' + e.error}</span>`;
+      document.getElementById('btn-retry-voice').style.display = 'inline-flex';
+    };
+
+    recognition.start();
+  }
+
+  function processarTranscricao(texto) {
+    const t = texto.toLowerCase().trim();
+    parsedData = {};
+
+    // Número da casa
+    const numMatch = t.match(/(?:número|nú?mero|casa|n[º°]?\.?\s*)\s*(\d+[a-z]?)/i) || t.match(/\b(\d{1,5})\b/);
+    if (numMatch) parsedData.numero = numMatch[1];
+
+    // Rua / Avenida / Travessa / Alameda
+    const ruaMatch = t.match(/((?:rua|avenida|av\.?|travessa|alameda|estrada|praça|rodovia)\s+[^,\n]+?)(?:\s*,|\s+n[uú]mero|\s+n[º°]|\s+casa|\s*\d{1,5}\b|$)/i);
+    if (ruaMatch) parsedData.rua = capitalize(ruaMatch[1].trim());
+
+    // Bairro
+    const bairroMatch = t.match(/(?:bairro\s+)([^,\n]+?)(?:\s*,|$)/i);
+    if (bairroMatch) parsedData.bairro = capitalize(bairroMatch[1].trim());
+
+    // Cidade: "em Fortaleza", "cidade de X" ou última fatia após vírgula
+    const cidadeMatch = t.match(/(?:cidade\s+de\s+|em\s+)([a-záàâãéêíóôõúüç\s]+?)(?:\s*$|,)/i);
+    if (cidadeMatch) {
+      parsedData.cidade = capitalize(cidadeMatch[1].trim());
+    } else {
+      const partes = t.split(',').map(s => s.trim()).filter(Boolean);
+      const ultima = partes[partes.length - 1];
+      if (ultima && !/\d/.test(ultima) && ultima.length > 2 && ultima.length < 40)
+        parsedData.cidade = capitalize(ultima);
+    }
+
+    // Fallback para rua: segmento com número
+    if (!parsedData.rua) {
+      const segs = t.split(',').map(s => s.trim()).filter(Boolean);
+      for (const s of segs) {
+        if (/\d/.test(s) && s.length > 4) { parsedData.rua = capitalize(s); break; }
+      }
+    }
+
+    mostrarChips(texto);
+  }
+
+  function capitalize(str) {
+    return str.replace(/\b\w/g, c => c.toUpperCase())
+              .replace(/\b(De|Da|Do|Das|Dos|E|O|A)\b/g, m => m.toLowerCase());
+  }
+
+  function mostrarChips(textoOriginal) {
+    const box = document.getElementById('voice-parsed');
+    const campos = [
+      { chave:'rua',    icone:'🛣️', label:'Rua' },
+      { chave:'numero', icone:'🔢', label:'Número' },
+      { chave:'bairro', icone:'📍', label:'Bairro' },
+      { chave:'cidade', icone:'🏙️', label:'Cidade' },
+    ];
+    let chips = '', achou = false;
+    for (const c of campos) {
+      if (parsedData[c.chave]) {
+        chips += `<span class="parsed-chip">${c.icone} ${c.label}: <strong>${parsedData[c.chave]}</strong></span>`;
+        achou = true;
+      }
+    }
+    if (achou) {
+      box.innerHTML = '<div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px;font-weight:600;">CAMPOS IDENTIFICADOS:</div>' + chips;
+      document.getElementById('btn-confirm-voice').style.display = 'inline-flex';
+    } else {
+      box.innerHTML = '<span style="font-size:.85rem;color:var(--text-muted);">Não identifiquei os campos. Tente falar mais claro ou preencha manualmente.</span>';
+    }
+    box.style.display = 'block';
+    document.getElementById('btn-retry-voice').style.display = 'inline-flex';
+  }
+
+  function confirmarVoz() {
+    const prefix = voiceTarget === 'origem' ? 'orig' : 'dest';
+    if (parsedData.rua)    setVal(prefix+'-rua',    parsedData.rua);
+    if (parsedData.numero) setVal(prefix+'-numero', parsedData.numero);
+    if (parsedData.bairro) setVal(prefix+'-bairro', parsedData.bairro);
+    if (parsedData.cidade) setVal(prefix+'-cidade', parsedData.cidade);
+    fecharVoz();
+    mostrarToast('✅ Endereço preenchido pelo áudio!', 'success');
+    ['rua','numero','bairro','cidade'].forEach(f => {
+      const el = document.getElementById(prefix+'-'+f);
+      if (el && parsedData[f]) {
+        el.style.borderColor = 'var(--accent)';
+        el.style.boxShadow   = '0 0 0 3px var(--accent-glow)';
+        setTimeout(() => { el.style.borderColor=''; el.style.boxShadow=''; }, 2500);
+      }
+    });
+  }
+
+  function setVal(id, val) { const el = document.getElementById(id); if (el) el.value = val; }
+
+  function reiniciarVoz() {
+    voiceResult = ''; parsedData = {};
+    document.getElementById('voice-transcript-box').innerHTML = '<span class="placeholder">Aguardando sua voz...</span>';
+    document.getElementById('voice-parsed').style.display = 'none';
+    document.getElementById('btn-confirm-voice').style.display = 'none';
+    document.getElementById('btn-retry-voice').style.display = 'none';
+    document.getElementById('voice-mic-big').className = 'voice-mic-big';
+    document.getElementById('voice-mic-big').textContent = '🎙️';
+    iniciarReconhecimento();
+  }
+
+  function fecharVoz() {
+    if (recognition) { try { recognition.abort(); } catch(e){} recognition = null; }
+    document.getElementById('voice-overlay').classList.remove('active');
+  }
+
+  // ===== TOAST =====
+  function mostrarToast(msg, tipo = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${tipo} show`;
+    setTimeout(() => t.className = 'toast', 3000);
+  }
+
+  /* ======================================================
+     NAVEGAÇÃO POR TABS — VENDEDOR
+  ====================================================== */
+  function vAbrirAba(aba) {
+    const abas = ['inicio','pedido','historico','motoristas','config'];
+    abas.forEach(a => {
+      document.getElementById('vtab-' + a).classList.toggle('active', a === aba);
+      const btn = document.getElementById('vbt-' + a);
+      if (btn) btn.classList.toggle('active', a === aba);
+    });
+    if (aba === 'config')    vCarregarConfig();
+    if (aba === 'historico') vCarregarHistorico();
+    if (aba === 'motoristas')vCarregarMotoristas();
+    window.scrollTo(0,0);
+  }
+
+  function vCarregarConfig() {
+    // Endereços
+    const enderecos = JSON.parse(localStorage.getItem('ej_enderecos') || '[]');
+    const wrap = document.getElementById('v-config-enderecos');
+    if (wrap) {
+      if (enderecos.length === 0) {
+        wrap.innerHTML = '<p style="font-size:.83rem;color:var(--text-muted);">Nenhum endereço salvo.</p>';
+      } else {
+        wrap.innerHTML = enderecos.map((e,i) => `
+          <div class="config-row">
+            <div class="config-row-left">
+              <span class="config-row-key">📍 ${e.nome}</span>
+              <span class="config-row-val">${e.rua}, ${e.num} — ${e.bairro}, ${e.cidade}</span>
+            </div>
+          </div>`).join('');
+      }
+    }
+    // Dados do perfil
+    const conta = JSON.parse(localStorage.getItem('ej_conta') || '{}');
+    const nEl = document.getElementById('v-cfg-nome');
+    const tEl = document.getElementById('v-cfg-tel');
+    if (nEl) nEl.textContent = conta.nome || '—';
+    if (tEl) tEl.textContent = conta.tel  || '—';
+  }
+
+  function vCarregarHistorico() {
+    const pedidos = JSON.parse(localStorage.getItem('ej_pedidos') || '[]');
+    const wrap = document.getElementById('v-hist-lista');
+    if (!wrap) return;
+    if (pedidos.length === 0) {
+      wrap.innerHTML = `<div class="empty-state" style="padding:32px 0;">
+        <span class="icon" style="font-size:2rem;">📭</span>
+        <h3 style="font-size:.95rem;">Nenhuma entrega ainda</h3>
+        <p style="font-size:.8rem;">Seus pedidos finalizados aparecem aqui</p></div>`;
+      return;
+    }
+    wrap.innerHTML = pedidos.slice().reverse().map(p => `
+      <div class="hist-item">
+        <div class="hist-icon">📦</div>
+        <div class="hist-body">
+          <div class="hist-title">${p.destino || 'Destino'}</div>
+          <div class="hist-sub">${p.data || ''} • ${p.produto || ''}</div>
+        </div>
+        <div class="hist-badge ok">Entregue</div>
+      </div>`).join('');
+  }
+
+  function vCarregarMotoristas() {
+    const motoristas = JSON.parse(localStorage.getItem('ej_motoristas') || '[]');
+    const wrap = document.getElementById('v-mot-lista');
+    if (!wrap) return;
+    if (motoristas.length === 0) {
+      wrap.innerHTML = `<div class="empty-state" style="padding:32px 0;">
+        <span class="icon" style="font-size:2rem;">🛵</span>
+        <h3 style="font-size:.95rem;">Nenhum motorista ainda</h3>
+        <p style="font-size:.8rem;">Após sua primeira entrega, o histórico aparece aqui</p></div>`;
+      return;
+    }
+    wrap.innerHTML = motoristas.map(m => `
+      <div class="hist-item">
+        <div class="hist-icon">🛵</div>
+        <div class="hist-body">
+          <div class="hist-title">${m.nome || 'Entregador'}</div>
+          <div class="hist-sub">${m.moto || ''} • ${m.entregas || 0} entrega(s)</div>
+        </div>
+        <div class="hist-badge ok">✓</div>
+      </div>`).join('');
+  }
+
+  function vAbrirSetupEnderecos() {
+    abrirSetupVendedor();
+  }
+
+  function vEditarNome() {
+    const novo = prompt('Novo nome:');
+    if (!novo) return;
+    const conta = JSON.parse(localStorage.getItem('ej_conta') || '{}');
+    conta.nome = novo;
+    localStorage.setItem('ej_conta', JSON.stringify(conta));
+    vCarregarConfig();
+    mostrarToast('✅ Nome atualizado!', 'success');
+  }
+
+  function vEditarTel() {
+    const novo = prompt('Novo telefone:');
+    if (!novo) return;
+    const conta = JSON.parse(localStorage.getItem('ej_conta') || '{}');
+    conta.tel = novo;
+    localStorage.setItem('ej_conta', JSON.stringify(conta));
+    vCarregarConfig();
+    mostrarToast('✅ Telefone atualizado!', 'success');
+  }
+
+  /* ======================================================
+     PREENCHER ORIGEM A PARTIR DE ENDEREÇO SALVO
+  ====================================================== */
+  function preencherOrigSalvo(idx) {
+    if (idx === '') return;
+    const enderecos = JSON.parse(localStorage.getItem('ej_enderecos') || '[]');
+    const e = enderecos[parseInt(idx)];
+    if (!e) return;
+    const cbEl  = document.getElementById('orig-cidade-bairro');
+    const rnEl  = document.getElementById('orig-rua-numero');
+    if (cbEl) cbEl.value = e.cidade + ' — ' + e.bairro;
+    if (rnEl) rnEl.value = e.rua + ', ' + e.num + (e.comp ? ' — ' + e.comp : '');
+    mostrarToast('📍 Endereço preenchido!', 'success');
+  }
+
+  /* ======================================================
+     NAVEGAÇÃO POR TABS — ENTREGADOR
+  ====================================================== */
+  function eAbrirAba(aba) {
+    const abas = ['pedidos','historico','config'];
+    abas.forEach(a => {
+      document.getElementById('etab-' + a).classList.toggle('active', a === aba);
+      const btn = document.getElementById('ebt-' + a);
+      if (btn) btn.classList.toggle('active', a === aba);
+    });
+    if (aba === 'historico') eCarregarHistLojas();
+    if (aba === 'config')    eCarregarConfig();
+    window.scrollTo(0,0);
+  }
+
+  function eCarregarHistLojas() {
+    const lojas = JSON.parse(localStorage.getItem('ej_hist_lojas') || '[]');
+    const wrap = document.getElementById('e-hist-lista');
+    if (!wrap) return;
+    if (lojas.length === 0) {
+      wrap.innerHTML = `<div class="empty-state" style="padding:32px 0;">
+        <span class="icon" style="font-size:2rem;">🏪</span>
+        <h3 style="font-size:.95rem;">Nenhuma loja ainda</h3>
+        <p style="font-size:.8rem;">As lojas aparecem conforme você faz entregas</p></div>`;
+      return;
+    }
+    wrap.innerHTML = lojas.slice().reverse().map(l => `
+      <div class="hist-item">
+        <div class="hist-icon">🏪</div>
+        <div class="hist-body">
+          <div class="hist-title">${l.loja || 'Loja'}</div>
+          <div class="hist-sub">${l.endereco || ''} • ${l.entregas || 1} entrega(s)</div>
+        </div>
+        <div class="hist-badge ok">✓</div>
+      </div>`).join('');
+  }
+
+  function eCarregarConfig() {
+    const moto    = JSON.parse(localStorage.getItem('ej_moto')    || '{}');
+    const cidades = JSON.parse(localStorage.getItem('ej_cidades') || '[]');
+    const cnh     = JSON.parse(localStorage.getItem('ej_cnh')     || '{}');
+    const loc     = JSON.parse(localStorage.getItem('ej_loc')     || 'null');
+
+    const mEl = document.getElementById('e-cfg-moto');
+    const pEl = document.getElementById('e-cfg-placa');
+    const aEl = document.getElementById('e-cfg-ano');
+    const cEl = document.getElementById('e-cfg-cidades');
+    const cnhEl= document.getElementById('e-cfg-cnh');
+    const gEl = document.getElementById('e-cfg-gps');
+
+    if (mEl) mEl.textContent = moto.marca ? moto.marca + ' ' + moto.modelo : 'Não informado';
+    if (pEl) pEl.textContent = moto.placa || 'Não informada';
+    if (aEl) aEl.textContent = moto.ano   || 'Não informado';
+    if (cEl) cEl.textContent = cidades.length ? cidades.join(', ') : 'Não configurado';
+    if (cnhEl) cnhEl.textContent = cnh.num ? 'Nº ' + cnh.num + ' — Cat. ' + (cnh.cat||'?') : 'Não informada';
+    if (gEl) gEl.textContent = loc ? '✅ Ativo (lat: ' + loc.lat + ')' : 'Não ativado';
+  }
+
+  function eAbrirSetupMoto() {
+    // Vai pro passo 2 do setup entregador
+    _carregarSetup();
+    document.getElementById('setup-entregador').classList.add('active');
+    [1,2,3].forEach(n => {
+      document.getElementById('esetup-step' + n).style.display = n === 2 ? '' : 'none';
+    });
+  }
+
+  function eAbrirSetupCidade() {
+    _carregarSetup();
+    document.getElementById('setup-entregador').classList.add('active');
+    [1,2,3].forEach(n => {
+      document.getElementById('esetup-step' + n).style.display = n === 1 ? '' : 'none';
+    });
+    _setupCidades.forEach(cidade => {
+      document.querySelectorAll('#esetup-chips .city-chip').forEach(chip => {
+        if (chip.textContent.trim() === cidade) chip.classList.add('on');
+      });
+    });
+  }
+
+  /* ======================================================
+     PATCH: escolherPerfil → inicializa dashboards
+  ====================================================== */
+  const _origEscolherPerfil = escolherPerfil;
+  function escolherPerfil(perfil) {
+    _origEscolherPerfil(perfil);
+    if (perfil === 'vendedor') {
+      _carregarSetup();
+      // Preencher select de endereços salvos
+      const sel = document.getElementById('orig-saved-select');
+      if (sel) {
+        const enderecos = JSON.parse(localStorage.getItem('ej_enderecos') || '[]');
+        sel.innerHTML = '<option value="">— digitar manualmente —</option>' +
+          enderecos.map((e,i) => `<option value="${i}">📍 ${e.nome}</option>`).join('');
+        document.getElementById('orig-saved-group').style.display = enderecos.length ? '' : 'none';
+      }
+      // Hero
+      const enderecos = JSON.parse(localStorage.getItem('ej_enderecos') || '[]');
+      const conta = JSON.parse(localStorage.getItem('ej_conta') || '{}');
+      const nEl = document.getElementById('v-dash-nome');
+      const eEl = document.getElementById('v-dash-endereco');
+      if (nEl) nEl.textContent = 'Olá' + (conta.nome ? ', ' + conta.nome.split(' ')[0] + '!' : '!');
+      if (eEl) eEl.textContent = enderecos.length ? '📍 ' + enderecos[0].nome : 'Nenhum endereço salvo';
+      // Stats
+      const pedidos = JSON.parse(localStorage.getItem('ej_pedidos') || '[]');
+      const hoje = new Date().toLocaleDateString('pt-BR');
+      const s1 = document.getElementById('v-stat-total');
+      const s2 = document.getElementById('v-stat-hoje');
+      const s3 = document.getElementById('v-stat-drivers');
+      const mots= JSON.parse(localStorage.getItem('ej_motoristas') || '[]');
+      if (s1) s1.textContent = pedidos.length;
+      if (s2) s2.textContent = pedidos.filter(p => p.data === hoje).length;
+      if (s3) s3.textContent = mots.length;
+      // Últimas
+      vCarregarHistorico();
+      const ul = document.getElementById('v-ultimas-lista');
+      const hist = document.getElementById('v-hist-lista');
+      if (ul && hist) ul.innerHTML = hist.innerHTML;
+    } else {
+      _carregarSetup();
+      const cidades = JSON.parse(localStorage.getItem('ej_cidades') || '[]');
+      const conta   = JSON.parse(localStorage.getItem('ej_conta') || '{}');
+      const nEl = document.getElementById('e-dash-nome');
+      const cEl = document.getElementById('e-dash-cidade');
+      if (nEl) nEl.textContent = 'Olá' + (conta.nome ? ', ' + conta.nome.split(' ')[0] + '!' : '!');
+      if (cEl) cEl.textContent = cidades.length ? '🏙️ ' + cidades.join(', ') : 'Cidade não configurada';
+      // Stats
+      const lojas = JSON.parse(localStorage.getItem('ej_hist_lojas') || '[]');
+      const s1 = document.getElementById('e-stat-total');
+      const s2 = document.getElementById('e-stat-hoje');
+      const s3 = document.getElementById('e-stat-lojas');
+      if (s1) s1.textContent = '0';
+      if (s2) s2.textContent = '0';
+      if (s3) s3.textContent = lojas.length;
+    }
+  }
+
+  /* ======================================================
+     SETUP — ESTADO GLOBAL
+  ====================================================== */
+  let _setupEnderecos = [];   // endereços fixos do vendedor
+  let _setupCidades   = [];   // cidades do entregador
+  let _setupGPSOk     = false;
+
+  function _carregarSetup() {
+    try {
+      _setupEnderecos = JSON.parse(localStorage.getItem('ej_enderecos') || '[]');
+      _setupCidades   = JSON.parse(localStorage.getItem('ej_cidades')   || '[]');
+    } catch(e) {}
+  }
+
+  /* ======================================================
+     SETUP VENDEDOR
+  ====================================================== */
+  function abrirSetupVendedor() {
+    _carregarSetup();
+    document.getElementById('setup-vendedor').classList.add('active');
+    vSetupRenderEnderecos();
+    // Esconde step2, mostra step1
+    document.getElementById('vsetup-step1').style.display = '';
+    document.getElementById('vsetup-step2').style.display = 'none';
+    document.getElementById('vpill-1').classList.add('active');
+    document.getElementById('vpill-2').classList.remove('active','done');
+  }
+
+  function vSetupRenderEnderecos() {
+    const list = document.getElementById('vsetup-addr-list');
+    if (!list) return;
+    if (_setupEnderecos.length === 0) {
+      list.innerHTML = '<p style="font-size:.82rem;color:var(--text-muted);margin-bottom:10px;">Nenhum endereço ainda. Adicione abaixo.</p>';
+      return;
+    }
+    list.innerHTML = _setupEnderecos.map((e, i) => `
+      <div class="saved-addr-item">
+        <div class="sai-icon">📍</div>
+        <div class="sai-body">
+          <div class="sai-name">${e.nome}</div>
+          <div class="sai-addr">${e.rua}, ${e.num} — ${e.bairro}, ${e.cidade}</div>
+        </div>
+        <span class="sai-del" onclick="vSetupRemover(${i})" title="Remover">🗑️</span>
+      </div>`).join('');
+    document.getElementById('vsetup-addr-section').classList.add('filled');
+  }
+
+  function vSetupAbrirForm() {
+    document.getElementById('vsetup-new-form').style.display = '';
+    document.getElementById('vsetup-btn-add').style.display = 'none';
+    ['vsetup-nome','vsetup-cidade','vsetup-bairro','vsetup-rua','vsetup-num','vsetup-comp']
+      .forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  }
+
+  function vSetupCancelarForm() {
+    document.getElementById('vsetup-new-form').style.display = 'none';
+    document.getElementById('vsetup-btn-add').style.display = '';
+  }
+
+  function vSetupSalvarEndereco() {
+    const cidade = document.getElementById('vsetup-cidade').value.trim();
+    const bairro = document.getElementById('vsetup-bairro').value.trim();
+    const rua    = document.getElementById('vsetup-rua').value.trim();
+    const num    = document.getElementById('vsetup-num').value.trim();
+    if (!cidade || !bairro || !rua || !num) {
+      mostrarToast('⚠️ Preencha cidade, bairro, rua e número!', 'error'); return;
+    }
+    _setupEnderecos.push({
+      nome:   document.getElementById('vsetup-nome').value.trim() || 'Endereço ' + (_setupEnderecos.length + 1),
+      cidade, bairro, rua, num,
+      comp:   document.getElementById('vsetup-comp').value.trim()
+    });
+    localStorage.setItem('ej_enderecos', JSON.stringify(_setupEnderecos));
+    mostrarToast('✅ Endereço salvo!', 'success');
+    vSetupCancelarForm();
+    vSetupRenderEnderecos();
+  }
+
+  function vSetupRemover(i) {
+    _setupEnderecos.splice(i, 1);
+    localStorage.setItem('ej_enderecos', JSON.stringify(_setupEnderecos));
+    vSetupRenderEnderecos();
+  }
+
+  function vSetupProximo() {
+    // Vai para passo 2
+    document.getElementById('vsetup-step1').style.display = 'none';
+    document.getElementById('vsetup-step2').style.display = '';
+    document.getElementById('vpill-1').classList.replace('active','done');
+    document.getElementById('vpill-2').classList.add('active');
+    // Resumo
+    const resumo = document.getElementById('vsetup-resumo');
+    if (resumo) {
+      if (_setupEnderecos.length === 0) {
+        resumo.innerHTML = '<p style="font-size:.83rem;color:var(--text-muted);">Nenhum endereço salvo — você pode adicionar depois nas configurações.</p>';
+      } else {
+        resumo.innerHTML = _setupEnderecos.map(e => `
+          <div class="saved-addr-item">
+            <div class="sai-icon">📍</div>
+            <div class="sai-body">
+              <div class="sai-name">${e.nome}</div>
+              <div class="sai-addr">${e.rua}, ${e.num} — ${e.bairro}, ${e.cidade}</div>
+            </div>
+          </div>`).join('');
+      }
+    }
+  }
+
+  function vSetupPular() { vSetupProximo(); }
+
+  function vSetupFinalizar() {
+    document.getElementById('setup-vendedor').classList.remove('active');
+    escolherPerfil('vendedor');
+  }
+
+  /* ======================================================
+     SETUP ENTREGADOR
+  ====================================================== */
+  function abrirSetupEntregador() {
+    _carregarSetup();
+    document.getElementById('setup-entregador').classList.add('active');
+    // Reset steps
+    [1,2,3].forEach(n => {
+      document.getElementById('esetup-step' + n).style.display = n === 1 ? '' : 'none';
+      const pill = document.getElementById('epill-' + n);
+      if (pill) { pill.classList.remove('active','done'); if (n===1) pill.classList.add('active'); }
+    });
+    // Marcar cidades salvas
+    _setupCidades.forEach(cidade => {
+      document.querySelectorAll('#esetup-chips .city-chip').forEach(chip => {
+        if (chip.textContent.trim() === cidade) chip.classList.add('on');
+      });
+    });
+  }
+
+  function eToggleCidade(el, cidade) {
+    el.classList.toggle('on');
+    if (el.classList.contains('on')) {
+      if (!_setupCidades.includes(cidade)) _setupCidades.push(cidade);
+    } else {
+      _setupCidades = _setupCidades.filter(c => c !== cidade);
+    }
+  }
+
+  function eAdicionarCidadeCustom() {
+    const input = document.getElementById('esetup-cidade-custom');
+    const v = (input || {}).value.trim();
+    if (!v) { mostrarToast('⚠️ Digite o nome da cidade!', 'error'); return; }
+    if (!_setupCidades.includes(v)) _setupCidades.push(v);
+    // Adiciona chip
+    const chips = document.getElementById('esetup-chips');
+    if (chips) {
+      const chip = document.createElement('div');
+      chip.className = 'city-chip on';
+      chip.textContent = v;
+      chip.onclick = function() { eToggleCidade(this, v); };
+      chips.appendChild(chip);
+    }
+    if (input) input.value = '';
+    mostrarToast('✅ ' + v + ' adicionada!', 'success');
+  }
+
+  function eSetupAtivarGPS() {
+    if (!navigator.geolocation) {
+      mostrarToast('⚠️ GPS não disponível neste dispositivo.', 'error'); return;
+    }
+    const btn = document.getElementById('esetup-gps-btn');
+    const dot = document.getElementById('esetup-gps-dot');
+    const lbl = document.getElementById('esetup-gps-label');
+    const sub = document.getElementById('esetup-gps-sub');
+    const pill= document.getElementById('esetup-gps-pill');
+    if (btn) { btn.textContent = '...'; btn.disabled = true; }
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        _setupGPSOk = true;
+        const lat = pos.coords.latitude.toFixed(4);
+        const lng = pos.coords.longitude.toFixed(4);
+        localStorage.setItem('ej_loc', JSON.stringify({ lat, lng, ts: Date.now() }));
+        if (dot)  { dot.classList.add('ok'); }
+        if (lbl)  { lbl.textContent = 'GPS ativo ✓'; }
+        if (sub)  { sub.textContent = 'Lat: ' + lat + ' | Lon: ' + lng; }
+        if (pill) { pill.classList.add('ok'); }
+        if (btn)  { btn.textContent = 'Ativo ✓'; btn.className = 'gps-btn ok'; btn.disabled = false; }
+        document.getElementById('esetup-gps-section').classList.add('filled');
+        mostrarToast('📡 Localização ativada!', 'success');
+      },
+      () => {
+        if (btn) { btn.textContent = 'Tentar novamente'; btn.disabled = false; }
+        mostrarToast('⚠️ GPS negado. Ative nas configurações do navegador.', 'error');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function eSetupProximo(step) {
+    // Salvar cidades no step 1
+    if (step === 1) {
+      if (_setupCidades.length === 0) {
+        mostrarToast('⚠️ Selecione pelo menos uma cidade!', 'error'); return;
+      }
+      localStorage.setItem('ej_cidades', JSON.stringify(_setupCidades));
+    }
+    // Salvar moto no step 2
+    if (step === 2) {
+      const marca  = (document.getElementById('esetup-moto-marca')  || {}).value;
+      const modelo = (document.getElementById('esetup-moto-modelo') || {}).value.trim();
+      const ano    = (document.getElementById('esetup-moto-ano')    || {}).value.trim();
+      if (!marca || !modelo || !ano) {
+        mostrarToast('⚠️ Preencha marca, modelo e ano da moto!', 'error'); return;
+      }
+      localStorage.setItem('ej_moto', JSON.stringify({
+        marca, modelo, ano,
+        cor:   (document.getElementById('esetup-moto-cor')   || {}).value.trim(),
+        placa: (document.getElementById('esetup-moto-placa') || {}).value.trim()
+      }));
+    }
+    const next = step + 1;
+    document.getElementById('esetup-step' + step).style.display = 'none';
+    document.getElementById('esetup-step' + next).style.display = '';
+    const curPill = document.getElementById('epill-' + step);
+    const nxtPill = document.getElementById('epill-' + next);
+    if (curPill) { curPill.classList.remove('active'); curPill.classList.add('done'); }
+    if (nxtPill) nxtPill.classList.add('active');
+  }
+
+  function eSetupPular(step) {
+    if (step >= 3) { eSetupFinalizar(); return; }
+    const next = step + 1;
+    document.getElementById('esetup-step' + step).style.display = 'none';
+    document.getElementById('esetup-step' + next).style.display = '';
+    const curPill = document.getElementById('epill-' + step);
+    const nxtPill = document.getElementById('epill-' + next);
+    if (curPill) { curPill.classList.remove('active'); curPill.classList.add('done'); }
+    if (nxtPill) nxtPill.classList.add('active');
+  }
+
+  function eSetupCNHUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById('esetup-cnh-upload').style.display = 'none';
+    const done = document.getElementById('esetup-cnh-done');
+    done.style.display = 'flex';
+    document.getElementById('esetup-cnh-filename').textContent = file.name;
+    // Salvar dados CNH
+    localStorage.setItem('ej_cnh', JSON.stringify({
+      num: (document.getElementById('esetup-cnh-num') || {}).value.trim(),
+      cat: (document.getElementById('esetup-cnh-cat') || {}).value,
+      val: (document.getElementById('esetup-cnh-val') || {}).value,
+    }));
+  }
+
+  function eSetupFinalizar() {
+    // Salvar CNH se preenchida mas sem foto
+    const num = (document.getElementById('esetup-cnh-num') || {}).value.trim();
+    if (num) {
+      localStorage.setItem('ej_cnh', JSON.stringify({
+        num,
+        cat: (document.getElementById('esetup-cnh-cat') || {}).value,
+        val: (document.getElementById('esetup-cnh-val') || {}).value,
+      }));
+    }
+    document.getElementById('setup-entregador').classList.remove('active');
+    escolherPerfil('entregador');
+  }
+
+  /* ======================================================
+     PATCH: entrarComo → redireciona para setup na 1ª vez
+  ====================================================== */
+  const _origEntrarComo = entrarComo;
+  function entrarComo(perfil) {
+    document.getElementById('screen-auth').classList.add('hidden');
+    // Verifica se é primeiro acesso (sem conta salva)
+    const primeiroAcesso = !localStorage.getItem('ej_conta_ok');
+    localStorage.setItem('ej_conta_ok', '1');
+    if (primeiroAcesso) {
+      if (perfil === 'vendedor') { abrirSetupVendedor(); }
+      else                       { abrirSetupEntregador(); }
+    } else {
+      escolherPerfil(perfil);
+    }
+  }
+</script>
+</body>
+</html>
